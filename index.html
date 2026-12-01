@@ -548,6 +548,20 @@ input,select,textarea{font-size:16px}input:focus,select:focus,textarea:focus{out
 .pron-total,.pred-total{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin:10px 0;border-radius:14px;background:var(--as);color:var(--a);font-weight:800}
 .pron-total:empty{display:none}
 .pred-odds{align-self:center;margin-left:auto;flex:none;padding:4px 9px;border-radius:9px;background:var(--as);color:var(--a);font-size:12px;font-weight:800}
+
+/* Apuestas v3 */
+.sh.pron-dialog{max-height:92vh;max-height:92dvh;overflow:auto;padding-bottom:0}
+.pron-actions{position:sticky;bottom:0;z-index:3;display:grid;gap:8px;margin-top:8px;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));background:var(--c);border-top:1px solid var(--l)}
+.pron-actions>.b{width:100%}.pron-actions .row>.b{flex:1}
+.pm-sum{display:flex;gap:8px;padding:12px;margin:10px 0;border-radius:14px;background:var(--as)}.pm-sum>div{flex:1;min-width:0}.pm-sum small{font-size:11px;color:var(--m)}.pm-sum b{display:block;font-size:15px;color:var(--a)}
+.pm-hero{text-align:center;padding:20px 16px}.pm-hero strong{display:block;font-size:36px;letter-spacing:-1px;margin:4px 0}.pm-hero span{font-size:12.5px;color:var(--m)}
+.pos{color:#16845a!important}.neg{color:var(--rd)!important}
+.pm-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}.pm-grid .pred-stat b{font-size:21px}
+.pm-dots{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--l);border-radius:16px;background:var(--c)}.pm-dots div{display:flex;gap:5px}.pm-dots i{width:12px;height:12px;border-radius:50%;background:#16845a}.pm-dots i.l{background:var(--rd)}
+.pm-money{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0 4px}.pm-money small{font-size:11px}.pm-money b{display:block;font-size:15px;margin-top:2px}
+.pm-note{padding:6px 0}.pm-w{background:#16845a;color:#fff}
+.predictions-page .seg{margin:0 0 12px}
+@media(min-width:600px){.pm-grid{grid-template-columns:repeat(4,1fr)}}
 </style></head><body>
 <main id="mn" tabindex="-1"></main><div id="dock" role="navigation" aria-label="Navegación principal"></div><div id="md"></div><div id="tt" role="status" aria-live="polite"></div>
 <script src="./push-config.js"></script>
@@ -879,66 +893,82 @@ function foot(){
  <p class="f-data-note">Fixture provisto por TheSportsDB. Los horarios se muestran según la hora de Argentina. Si el proveedor no tiene información disponible, podés cargar un partido manualmente.</p></div>`;
 }
 
-// PRONÓSTICOS — registro personal con cuotas opcionales
+// PRONÓSTICOS — control de apuestas (monto, cuota, resultado, ROI)
 const pOdds=v=>{const s=String(v??'').trim().replace(/^x/i,'').replace(',','.');if(!s)return 0;const n=parseFloat(s);return /^\d+(\.\d+)?$/.test(s)&&n>=1.01&&n<=1000?Math.round(n*100)/100:NaN};
+const pMoney=v=>{let s=String(v??'').trim().replace(/[$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return /^\d+(\.\d+)?$/.test(s)?Math.round(parseFloat(s)*100)/100:NaN};
 const oStr=v=>typeof v==='number'?(v>0?'x'+v.toFixed(2):''):String(v||'');
+const money=n=>(+n||0).toLocaleString('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2});
+const sMoney=n=>(n>0.004?'+':n<-0.004?'−':'')+money(Math.abs(n));
 const pLegs=x=>Array.isArray(x.legs)&&x.legs.length?x.legs:[{selection:x.selection||'',match:x.match||'',odds:x.odds}];
 const totO=x=>{const l=pLegs(x);return l.every(g=>g.odds>0)?Math.round(l.reduce((p,g)=>p*g.odds,1)*100)/100:0};
+const pRes=x=>{const st=x.status||'Pendiente',k=+x.stake||0,o=totO(x);const r=st==='Acertado'?(o?k*(o-1):0):st==='Fallado'?-k:st==='Cashout'?(+x.cash||0)-k:0;return Math.round(r*100)/100};
+const PST={Pendiente:'Pendiente',Acertado:'Ganada',Fallado:'Perdida',Anulado:'Anulada',Cashout:'Cashout'};
+let PF={st:'all',per:'all'};
+function pf(k,v){PF[k]=v;render()}
 function editPron(id){
- const old=S.pr.find(x=>x.id===id);
- const initial=old?{...old,legs:Array.isArray(old.legs)&&old.legs.length?old.legs:[{selection:old.selection||'',match:old.match||''}]}:{type:'Simple',date:today(),legs:[{selection:'',match:''},{selection:'',match:''}]};
- const M=$('#md');let data=initial.type==='Combinada'?(initial.legs.length>=2?initial.legs:[...initial.legs,{selection:'',match:''}]):[initial.legs[0]||{selection:'',match:''}];
- const escA=v=>esc(v).replace(/'/g,'&#39;');
- let tot=()=>{};
- const capture=()=>{data=data.map((x,i)=>({selection:M.querySelector('[data-leg-selection="'+i+'"]')?.value??x.selection,match:M.querySelector('[data-leg-match="'+i+'"]')?.value??x.match,odds:M.querySelector('[data-leg-odds="'+i+'"]')?.value??x.odds}))};
- const draw=()=>{
-  const isCombo=M.querySelector('[name=type]')?.value||initial.type;
-  M.querySelector('#pron-legs').innerHTML=data.slice(0,isCombo==='Simple'?1:undefined).map((leg,i)=>`<div class="pron-leg"><div class="pron-leg-head"><b>${isCombo==='Simple'?'Selección':'Selección '+(i+1)}</b>${isCombo==='Combinada'&&data.length>2?`<button type="button" class="b g s" data-remove="${i}" aria-label="Quitar selección ${i+1}">Quitar</button>`:''}</div><label>Pronóstico<input data-leg-selection="${i}" value="${escA(leg.selection)}" placeholder="Ej.: Más de 1.5 goles"></label><label>Partido<input data-leg-match="${i}" value="${escA(leg.match)}" placeholder="Equipo A vs Equipo B"></label><label>Cuota (opcional)<input data-leg-odds="${i}" inputmode="decimal" autocomplete="off" value="${escA(oStr(leg.odds))}" placeholder="Ej.: x1.50"></label></div>`).join('')+(isCombo==='Combinada'?'<button type="button" class="b g s" id="add-leg">＋ Agregar otra selección</button>':'');tot();
- };
- M.innerHTML=`<div class="sh pron-dialog" role="dialog" aria-modal="true" aria-labelledby="pron-title"><div class="pron-dialog-head"><div><span class="home-kicker">MYDAY · PRONÓSTICOS</span><h3 id="pron-title">${id?'Editar pronóstico':'Nuevo pronóstico'}</h3></div><button class="b g s" id="cn" aria-label="Cerrar">✕</button></div><label>Tipo de pronóstico<select name="type"><option value="Simple" ${initial.type!=='Combinada'?'selected':''}>Simple · una selección</option><option value="Combinada" ${initial.type==='Combinada'?'selected':''}>Combinada · 2 o más selecciones</option></select></label><div id="pron-legs"></div><div class="pron-total" id="pron-total"></div><label>Fecha<input name="date" type="date" value="${escA(initial.date||today())}"></label><p class="er" id="er"></p><div class="row pron-actions"><button class="b" id="ok">Guardar pronóstico</button>${id?'<button class="b d" id="dl">Eliminar</button>':''}<button class="b g" id="cancel">Cancelar</button></div></div>`;
- M.classList.add('on');
- tot=()=>{const T=M.querySelector('#pron-total');if(!T)return;capture();if(M.querySelector('[name=type]').value!=='Combinada'){T.innerHTML='';return}const o=data.map(x=>pOdds(x.odds));T.innerHTML=o.every(n=>n>0)?'<span>Cuota total</span><span>x'+o.reduce((p,n)=>p*n,1).toFixed(2)+'</span>':''};
- draw();M.addEventListener('input',e=>{if(e.target.matches('[data-leg-odds]'))tot()});
- M.querySelector('#cn').onclick=M.querySelector('#cancel').onclick=()=>{M.classList.remove('on');M.innerHTML=''};
- M.querySelector('[name=type]').addEventListener('change',e=>{capture();if(e.target.value==='Combinada'&&data.length<2)data.push({selection:'',match:''});draw()});
- M.addEventListener('click',e=>{
-  if(e.target.id==='add-leg'){capture();data.push({selection:'',match:''});draw()}
-  const rem=e.target.closest('[data-remove]');if(rem){capture();data.splice(+rem.dataset.remove,1);draw()}
- });
- M.querySelector('#ok').onclick=()=>{
-  capture();data=data.map(x=>({selection:x.selection.trim(),match:x.match.trim(),odds:String(x.odds??'').trim()}));
-  const type=M.querySelector('[name=type]').value,date=M.querySelector('[name=date]').value;
-  const legs=type==='Simple'?data.slice(0,1):data;
-  if(!date){M.querySelector('#er').textContent='Elegí una fecha.';return}
-  if(type==='Combinada'&&legs.length<2){M.querySelector('#er').textContent='Una combinada necesita al menos 2 selecciones.';return}
-  if(legs.some(x=>!x.selection||!x.match)){M.querySelector('#er').textContent='Completá el pronóstico y el partido de cada selección.';return}
-  if(legs.some(x=>Number.isNaN(pOdds(x.odds)))){M.querySelector('#er').textContent='La cuota debe ser un número mayor a 1 (ej.: 1.50).';return}
-  const record={type,date,legs:legs.map(l=>({selection:l.selection,match:l.match,odds:pOdds(l.odds)||0})),status:old?.status||'Pendiente'};
-  if(old)Object.assign(old,record);else S.pr.push({id:uid(),...record});
-  M.classList.remove('on');M.innerHTML='';save();render();
- };
- if(id)M.querySelector('#dl').onclick=()=>{if(!confirm('¿Eliminar este pronóstico?'))return;S.pr=S.pr.filter(x=>x.id!==id);M.classList.remove('on');M.innerHTML='';save();render()};
+ const old=S.pr.find(x=>x.id===id),M=$('#md'),ea=v=>esc(v).replace(/'/g,'&#39;');
+ const b=old?{...old}:{type:'Simple',date:today(),status:'Pendiente'};
+ let data=old?pLegs(old).map(l=>({...l})):[{selection:'',match:'',odds:0}];
+ if(b.type==='Combinada'&&data.length<2)data.push({selection:'',match:'',odds:0});
+ const q=n=>M.querySelector(n),type=()=>q('[name=type]').value;
+ const close=()=>{M.onclick=M.oninput=M.onchange=null;M.classList.remove('on');M.innerHTML=''};
+ const cap=()=>{data=data.map((x,i)=>{const f=k=>q('[data-'+k+'="'+i+'"]');return{selection:f('s')?f('s').value:x.selection,match:f('m')?f('m').value:x.match,odds:f('o')?f('o').value:x.odds}})};
+ const sum=()=>{cap();const ls=type()==='Combinada'?data:data.slice(0,1),o=ls.map(l=>pOdds(l.odds)),tot=o.every(n=>n>0)?o.reduce((p,n)=>p*n,1):0,k=pMoney(q('[name=stake]').value)||0;q('#sum').innerHTML=tot?`<div><small>Cuota total</small><b>x${tot.toFixed(2)}</b></div><div><small>Ganancia posible</small><b>${money(k*(tot-1))}</b></div><div><small>Retorno</small><b>${money(k*tot)}</b></div>`:'<small>Completá las cuotas para ver el cálculo.</small>'};
+ const draw=()=>{const combo=type()==='Combinada';q('#pron-legs').innerHTML=data.slice(0,combo?undefined:1).map((l,i)=>`<div class="pron-leg"><div class="pron-leg-head"><b>${combo?'Selección '+(i+1):'Selección'}</b>${combo&&data.length>2?`<button type="button" class="b g s" data-rm="${i}">Quitar</button>`:''}</div><label>Pronóstico<input data-s="${i}" value="${ea(l.selection)}" placeholder="Ej.: Más de 1.5 goles"></label><label>Partido (opcional)<input data-m="${i}" value="${ea(l.match)}" placeholder="Equipo A vs Equipo B"></label><label>Cuota<input data-o="${i}" inputmode="decimal" autocomplete="off" value="${ea(oStr(l.odds))}" placeholder="Ej.: x1.50"></label></div>`).join('')+(combo?'<button type="button" class="b g s" id="add-leg">＋ Agregar otra selección</button>':'');sum()};
+ M.innerHTML=`<div class="sh pron-dialog" role="dialog" aria-modal="true"><div class="pron-dialog-head"><div><span class="home-kicker">MYDAY · APUESTAS</span><h3>${id?'Editar apuesta':'Nueva apuesta'}</h3></div><button class="b g s" id="cn" aria-label="Cerrar">✕</button></div>
+ <label>Tipo<select name="type"><option value="Simple" ${b.type!=='Combinada'?'selected':''}>Simple · una selección</option><option value="Combinada" ${b.type==='Combinada'?'selected':''}>Combinada · 2 o más</option></select></label>
+ <div id="pron-legs"></div>
+ <label>Monto apostado ($)<input name="stake" inputmode="decimal" autocomplete="off" value="${ea(b.stake||'')}" placeholder="Ej.: 5000"></label>
+ <div class="pm-sum" id="sum"></div>
+ <label>Fecha<input name="date" type="date" value="${ea(b.date||today())}"></label>
+ <label>Casa de apuestas (opcional)<input name="casa" value="${ea(b.casa||'')}" placeholder="Ej.: Bet365"></label>
+ <label>Estado<select name="status">${Object.entries(PST).map(([k,v])=>`<option value="${k}" ${(b.status||'Pendiente')===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <label id="cashl" style="display:${b.status==='Cashout'?'block':'none'}">Monto recibido por el cashout ($)<input name="cash" inputmode="decimal" value="${ea(b.cash||'')}"></label>
+ <label>Nota (opcional)<input name="note" value="${ea(b.note||'')}" placeholder="Ej.: pick del analista, confianza alta"></label>
+ <p class="er" id="er"></p>
+ <div class="pron-actions"><button class="b" id="ok">Guardar apuesta</button><div class="row"><button class="b g" id="cancel">Cancelar</button>${id?'<button class="b d" id="dl">Eliminar</button>':''}</div></div></div>`;
+ M.classList.add('on');draw();
+ q('#cn').onclick=q('#cancel').onclick=close;
+ M.onchange=e=>{if(!q('#pron-legs'))return;if(e.target.name==='type'){cap();if(type()==='Combinada'&&data.length<2)data.push({selection:'',match:'',odds:0});draw()}if(e.target.name==='status')q('#cashl').style.display=e.target.value==='Cashout'?'block':'none'};
+ M.oninput=e=>{if(q('#pron-legs')&&(e.target.matches('[data-o]')||e.target.name==='stake'))sum()};
+ M.onclick=e=>{if(!q('#pron-legs'))return;if(e.target.id==='add-leg'){cap();data.push({selection:'',match:'',odds:0});draw()}const r=e.target.closest('[data-rm]');if(r){cap();data.splice(+r.dataset.rm,1);draw()}};
+ q('#ok').onclick=()=>{cap();const E=m=>{q('#er').textContent=m},tp=type(),ls=(tp==='Simple'?data.slice(0,1):data).map(l=>({selection:l.selection.trim(),match:l.match.trim(),odds:pOdds(l.odds)})),date=q('[name=date]').value,stake=pMoney(q('[name=stake]').value),st=q('[name=status]').value,cash=pMoney(q('[name=cash]').value);
+  if(!date)return E('Elegí una fecha.');
+  if(tp==='Combinada'&&ls.length<2)return E('Una combinada necesita al menos 2 selecciones.');
+  if(ls.some(l=>!l.selection))return E('Completá el pronóstico de cada selección.');
+  if(ls.some(l=>!(l.odds>0)))return E('Ingresá una cuota válida mayor a 1 en cada selección (ej.: 1.50).');
+  if(!(stake>0))return E('Ingresá el monto apostado (ej.: 5000).');
+  if(st==='Cashout'&&!(q('[name=cash]').value.trim()&&cash>=0))return E('Ingresá el monto recibido por el cashout.');
+  const rec={type:tp,date,legs:ls,stake,casa:q('[name=casa]').value.trim(),note:q('[name=note]').value.trim(),status:st,cash:st==='Cashout'?cash:0};
+  if(old)Object.assign(old,rec);else S.pr.push({id:uid(),...rec});close();save();render()};
+ if(id)q('#dl').onclick=()=>{if(!confirm('¿Eliminar esta apuesta?'))return;S.pr=S.pr.filter(x=>x.id!==id);close();save();render()};
 }
-function setPronResult(id){
- const p=S.pr.find(x=>x.id===id);if(!p)return;
- const M=$('#md');M.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-labelledby="result-title"><h3 id="result-title">Registrar resultado</h3><p class="sub">¿Cómo terminó este pronóstico?</p><div class="pron-result-actions"><button class="b" data-result="Acertado">✓ Acertado</button><button class="b d" data-result="Fallado">✕ Fallado</button><button class="b g" data-result="Anulado">Anulado</button></div><button class="b g" id="cancel-result">Cancelar</button></div>`;
- M.classList.add('on');M.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{p.status=b.dataset.result;save();M.classList.remove('on');M.innerHTML='';render()});M.querySelector('#cancel-result').onclick=()=>{M.classList.remove('on');M.innerHTML=''};
-}
+function setPronResult(id,st){const p=S.pr.find(x=>x.id===id);if(!p)return;p.status=st;save();render();toast((st==='Acertado'?'¡Ganada! ':'Perdida ')+sMoney(pRes(p)))}
 function predictions(){
- const all=[...S.pr].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- const won=all.filter(x=>x.status==='Acertado').length,lost=all.filter(x=>x.status==='Fallado').length,pending=all.filter(x=>!x.status||x.status==='Pendiente').length,done=won+lost,rate=done?Math.round(won/done*100):0,score=all.reduce((s,x)=>{const o=totO(x)||2;return s+(x.status==='Acertado'?o-1:x.status==='Fallado'?-1:0)},0);
- const legList=x=>Array.isArray(x.legs)&&x.legs.length?x.legs:[{selection:x.selection||'',match:x.match||''}];
+ const now=new Date(),st=x=>x.status||'Pendiente',byD=(a,b)=>(b.date||'').localeCompare(a.date||'');
+ const inPer=x=>{if(PF.per==='all')return true;const d=new Date((x.date||today())+'T12:00');return PF.per==='7'?(now-d)/864e5<=7:(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())};
+ const base=S.pr.filter(inPer),done=base.filter(x=>['Acertado','Fallado','Cashout'].includes(st(x))),pend=base.filter(x=>st(x)==='Pendiente');
+ const won=base.filter(x=>st(x)==='Acertado').length,lost=base.filter(x=>st(x)==='Fallado').length;
+ const net=done.reduce((s,x)=>s+pRes(x),0),staked=done.reduce((s,x)=>s+(+x.stake||0),0),roi=staked?net/staked*100:0,rate=won+lost?Math.round(won/(won+lost)*100):0;
+ const open=pend.reduce((s,x)=>s+(+x.stake||0),0),ol=base.map(totO).filter(Boolean),avg=ol.length?ol.reduce((a,b)=>a+b,0)/ol.length:0;
+ const dots=base.filter(x=>st(x)==='Acertado'||st(x)==='Fallado').sort(byD).slice(0,10).map(x=>'<i class="'+(st(x)==='Acertado'?'w':'l')+'"></i>').join('');
+ const list=base.filter(x=>PF.st==='all'||st(x)===PF.st).sort(byD),cls=n=>n>0.004?'pos':n<-0.004?'neg':'';
+ const seg=(k,arr)=>'<div class="seg">'+arr.map(([v,l])=>`<button class="${PF[k]===v?'on':''}" onclick="pf('${k}','${v}')">${l}</button>`).join('')+'</div>';
  return `<section class="predictions-page">
- <header class="pred-hero"><span class="home-kicker">SEGUIMIENTO DEPORTIVO</span><h1>Mis pronósticos</h1><p>Un espacio para registrar tus selecciones y revisar cómo te fue.</p><button class="b pred-add" onclick="editPron()">＋ Nuevo pronóstico</button></header>
- <div class="pred-stats"><div class="pred-stat"><small>Registrados</small><b>${all.length}</b></div><div class="pred-stat"><small>Acertados</small><b>${won}</b></div><div class="pred-stat"><small>Fallados</small><b>${lost}</b></div><div class="pred-stat"><small>Pendientes</small><b>${pending}</b></div></div>
- <div class="pred-overview"><div class="card"><small>Efectividad</small><strong>${rate}%</strong><span>Sobre resultados definidos</span></div><div class="card"><small>Balance de puntos virtuales</small><strong>${score>0?'+':''}${score.toFixed(2)} u</strong><span>1 unidad por pronóstico · sin cuota cuenta como x2.00</span></div></div>
- <div class="pred-history-head"><div><span class="home-kicker">ACTIVIDAD</span><h2>Historial</h2></div><span class="pred-count">${all.length} registros</span></div>
- <div class="pred-list">${all.length?all.map(x=>{const legs=legList(x);const status=x.status||'Pendiente';return `<article class="pred-card">
-  <div class="pred-card-top"><span class="pred-type">${x.type==='Combinada'?'COMBINADA':'SIMPLE'} · ${legs.length} ${legs.length===1?'SELECCIÓN':'SELECCIONES'}</span><span class="pred-status ${status==='Acertado'?'won':status==='Fallado'?'lost':status==='Anulado'?'void':'waiting'}">${esc(status)}</span></div>
-  <div class="pred-legs">${legs.map((leg,i)=>`<div class="pred-leg"><div class="pred-leg-number">${i+1}</div><div class="pred-leg-copy"><b>${esc(leg.selection)}</b><small>${esc(leg.match)}</small></div>${leg.odds>0?'<span class="pred-odds">x'+Number(leg.odds).toFixed(2)+'</span>':''}</div>`).join('')}</div>
-  ${legs.length>1&&totO(x)?'<div class="pred-total"><span>Cuota total</span><b>x'+totO(x).toFixed(2)+'</b></div>':''}
-  <div class="pred-card-foot"><span>${fd(x.date)}</span><div class="row"><button class="b g s" onclick="editPron('${x.id}')">Editar</button>${status==='Pendiente'?'<button class="b s" onclick="setPronResult(\''+x.id+'\')">Registrar resultado</button>':''}</div></div>
- </article>`}).join(''):'<div class="card pred-empty"><div class="pred-empty-icon">◈</div><h3>Tu historial empieza acá</h3><p>Creá un pronóstico simple o una combinada para llevar un registro.</p><button class="b" onclick="editPron()">Crear primer pronóstico</button></div>'}</div>
+ <header class="pred-hero"><span class="home-kicker">CONTROL DE APUESTAS</span><h1>Mis pronósticos</h1><p>Registrá cada apuesta con su monto y cuota, y seguí tu ganancia real.</p><button class="b pred-add" onclick="editPron()">＋ Nueva apuesta</button></header>
+ ${seg('per',[['all','Todo'],['month','Este mes'],['7','7 días']])}
+ <div class="card pm-hero"><small>Ganancia neta</small><strong class="${cls(net)}">${sMoney(net)}</strong><span>ROI ${roi>0?'+':''}${roi.toFixed(1)}% sobre ${money(staked)} apostados</span></div>
+ <div class="pm-grid"><div class="pred-stat"><small>Efectividad</small><b>${rate}%</b></div><div class="pred-stat"><small>Ganadas / Perdidas</small><b>${won} / ${lost}</b></div><div class="pred-stat"><small>Pendientes</small><b>${pend.length}</b><small>${money(open)} en juego</small></div><div class="pred-stat"><small>Cuota media</small><b>${avg?'x'+avg.toFixed(2):'—'}</b></div></div>
+ ${dots?`<div class="pm-dots"><small>Últimos resultados</small><div>${dots}</div></div>`:''}
+ <div class="pred-history-head"><div><span class="home-kicker">ACTIVIDAD</span><h2>Historial</h2></div><span class="pred-count">${list.length} apuestas</span></div>
+ ${seg('st',[['all','Todas'],['Pendiente','Pendientes'],['Acertado','Ganadas'],['Fallado','Perdidas']])}
+ <div class="pred-list">${list.length?list.map(x=>{const legs=pLegs(x),s=st(x),o=totO(x),k=+x.stake||0,r=pRes(x);return `<article class="pred-card">
+  <div class="pred-card-top"><span class="pred-type">${x.type==='Combinada'?'COMBINADA':'SIMPLE'} · ${legs.length} ${legs.length===1?'SELECCIÓN':'SELECCIONES'}</span><span class="pred-status ${s==='Acertado'?'won':s==='Fallado'?'lost':s==='Pendiente'?'waiting':'void'}">${PST[s]||s}</span></div>
+  <div class="pred-legs">${legs.map((l,i)=>`<div class="pred-leg"><div class="pred-leg-number">${i+1}</div><div class="pred-leg-copy"><b>${esc(l.selection)}</b>${l.match?`<small>${esc(l.match)}</small>`:''}</div>${l.odds>0?'<span class="pred-odds">x'+Number(l.odds).toFixed(2)+'</span>':''}</div>`).join('')}</div>
+  <div class="pm-money"><div><small>Monto</small><b>${k?money(k):'—'}</b></div><div><small>Cuota${legs.length>1?' total':''}</small><b>${o?'x'+o.toFixed(2):'—'}</b></div><div><small>${s==='Pendiente'?'Ganancia posible':'Resultado'}</small><b class="${s==='Pendiente'?'':cls(r)}">${s==='Pendiente'?(k&&o?sMoney(k*(o-1)):'—'):sMoney(r)}</b></div></div>
+  ${x.note?`<small class="pm-note">${esc(x.note)}</small>`:''}
+  <div class="pred-card-foot"><span>${fd(x.date)}${x.casa?' · '+esc(x.casa):''}</span><div class="row">${s==='Pendiente'?`<button class="b s pm-w" onclick="setPronResult('${x.id}','Acertado')">✓ Ganada</button><button class="b s d" onclick="setPronResult('${x.id}','Fallado')">✕ Perdida</button>`:''}<button class="b g s" onclick="editPron('${x.id}')">Editar</button></div></div>
+ </article>`}).join(''):`<div class="card pred-empty"><div class="pred-empty-icon">◈</div><h3>${S.pr.length?'Sin apuestas en este filtro':'Tu control empieza acá'}</h3><p>${S.pr.length?'Probá con otro período o estado.':'Cargá tu primera apuesta con su monto y cuota.'}</p><button class="b" onclick="editPron()">Nueva apuesta</button></div>`}</div>
  </section>`;
 }
 
