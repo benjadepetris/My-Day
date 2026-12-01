@@ -433,6 +433,9 @@ main .card,main .hero,main .football-head{animation:myday-enter .28s ease both}
 .intel-chat-suggestions button{font-size:11px;padding:8px 12px;transition:background .16s,border-color .16s}
 .intel-chat-suggestions button:hover{background:var(--as);border-color:var(--a)}
 @media(min-width:760px){.intel-page{max-width:940px;margin:0 auto}.intel-chat-card .intel-chat-messages{min-height:330px}}
+/* Mis pronósticos */
+.predictions-page{max-width:1080px;margin:0 auto}
+.predictions-page .card{padding:18px}
 </style></head><body>
 <main id="mn" tabindex="-1"></main><nav id="nv" aria-label="Navegación principal"></nav><div id="md"></div><div id="tt" role="status" aria-live="polite"></div>
 <script src="./push-config.js"></script>
@@ -440,10 +443,10 @@ main .card,main .hero,main .football-head{animation:myday-enter .28s ease both}
 const K='myday.v1',API='https://www.thesportsdb.com/api/v1/json/3/',TZ='America/Argentina/Buenos_Aires';
 const CATS=[['Colegio','🎓','#6f86c9'],['Tarea','📝','#c98f6f'],['Estudiar','📚','#8c7bd1'],['Gym','🏋️','#5fa391'],['Dentista','🦷','#6fb3c9'],['Pádel','🎾','#aeb24f'],['Profesor particular','👨‍🏫','#c96f9a'],['Cancha','⚽','#6faa6f']].map(([n,i,c])=>({n,i,c}));
 let S={};try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
-S=Object.assign({p:{name:'Benjamin',age:17,h:1.71,w:55},cats:CATS,ev:[],tk:[],at:{},lg:[],rm:[],mt:[],tg:{boca:true,atu:true},pre:60,fired:{},upd:null},S);
+S=Object.assign({p:{name:'Benjamin',age:17,h:1.71,w:55},cats:CATS,ev:[],tk:[],at:{},lg:[],rm:[],mt:[],tg:{boca:true,atu:true},pre:60,fired:{},pr:[],upd:null},S);
 S.p=Object.assign({name:'Benjamin',age:17,h:1.71,w:55},S.p||{});
 S.cats=Array.isArray(S.cats)&&S.cats.length?S.cats:CATS;
-['ev','tk','lg','rm','mt'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+['ev','tk','lg','rm','mt','pr'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
 S.at=S.at&&typeof S.at==='object'?S.at:{};
 S.tg=Object.assign({boca:true,atu:true},S.tg||{});
 S.fired=S.fired&&typeof S.fired==='object'?S.fired:{};
@@ -763,6 +766,40 @@ function foot(){
  <div class="f-settings card"><div><b>Recordatorios de partidos</b><p>Elegí con cuánta anticipación querés recibir avisos.</p></div><select aria-label="Aviso previo al partido" onchange="S.pre=+this.value;save()">${[[0,'Desactivados'],[30,'30 minutos antes'],[60,'1 hora antes'],[120,'2 horas antes']].map(([v,l])=>`<option value="${v}" ${v==S.pre?'selected':''}>${l}</option>`).join('')}</select></div>
  <p class="f-data-note">Fixture provisto por TheSportsDB. Los horarios se muestran según la hora de Argentina. Si el proveedor no tiene información disponible, podés cargar un partido manualmente.</p></div>`;
 }
+
+// PRONÓSTICOS — registro personal sin importes ni cuotas
+function editPron(id){
+ const p=S.pr.find(x=>x.id===id)||{type:'Simple',selection:'',match:'',date:today(),status:'Pendiente'};
+ form(id?'Editar pronóstico':'Nuevo pronóstico',[
+  {n:'type',l:'Tipo de pronóstico',t:'sel',o:[['Simple','Simple'],['Combinada','Combinada']],v:p.type||'Simple',r:1},
+  {n:'selection',l:p.type==='Combinada'?'Selecciones de la combinada':'Pronóstico',t:'area',v:p.selection,r:1},
+  {n:'match',l:'Partido / evento',v:p.match,r:1},
+  {n:'date',l:'Fecha',t:'date',v:p.date||today(),r:1},
+  {n:'status',l:'Resultado',t:'sel',o:[['Pendiente','Pendiente'],['Acertado','Acertado'],['Fallado','Fallado'],['Anulado','Anulado']],v:p.status||'Pendiente',r:1}
+ ],v=>{up(S.pr,id,v)},id?rm(S.pr,id):null)
+}
+function predictions(){
+ const all=[...S.pr].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const won=all.filter(x=>x.status==='Acertado').length,lost=all.filter(x=>x.status==='Fallado').length,pending=all.filter(x=>x.status==='Pendiente').length,done=won+lost,rate=done?Math.round(won/done*100):0,score=won-lost;
+ const status=x=>x==='Acertado'?'success':x==='Fallado'?'danger':x==='Anulado'?'secondary':'warning';
+ return `<section class="home-section">
+ <div class="home-section-head"><div><span class="home-kicker">SEGUIMIENTO PERSONAL</span><h1>Mis pronósticos</h1><p class="sub">Registrá tus selecciones y seguí sus resultados.</p></div></div>
+ <div class="row" style="gap:10px;flex-wrap:wrap;margin:16px 0"><button class="b" onclick="editPron()">＋ Nuevo pronóstico</button></div>
+ <div class="home-stats" style="margin-bottom:14px">
+  <div><b>${all.length}</b><small>Registrados</small></div><div><b>${won}</b><small>Acertados</small></div><div><b>${lost}</b><small>Fallados</small></div><div><b>${pending}</b><small>Pendientes</small></div>
+ </div>
+ <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:18px">
+  <div class="card"><small class="muted">Efectividad</small><h2 style="margin:8px 0">${rate}%</h2><small class="muted">Sobre resultados definidos</small></div>
+  <div class="card"><small class="muted">Puntos netos</small><h2 style="margin:8px 0;color:${score>=0?'var(--a)':'var(--rd)'}">${score>0?'+':''}${score} PTS</h2><small class="muted">Aciertos menos fallos</small></div>
+ </div>
+ <div class="card"><div class="row sp"><h2>Historial</h2><small class="muted">${all.length} registros</small></div>
+ ${all.length?all.map(x=>`<div class="it" role="button" tabindex="0" onclick="editPron('${x.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editPron('${x.id}')}" style="cursor:pointer">
+  <div style="min-width:0;flex:1"><b>${esc(x.match)}</b><small>${esc(x.selection)} · ${x.type==='Combinada'?'Combinada':'Simple'} · ${fd(x.date)}</small></div>
+  <span class="ch" style="background:var(--as);color:var(--n)">${esc(x.status)}</span>
+ </div>`).join(''):empty('Todavía no registraste pronósticos.')}
+ </div></section>`;
+}
+
 // INICIO / PERFIL
 let intelChat=[];
 let intelLastAgendaItem=null;
@@ -774,6 +811,12 @@ function intelAnswer(question){
  const raw=String(question||'').trim(),q0=clean(raw).replace(/[¿¡]/g,''),now=new Date(),base=pd(today());
  const isNextFollowup=/^(?:(?:y|y entonces|y despues|despues|que sigue|lo siguiente|que viene despues|y luego)(?: de (?:eso|ese|esa|el evento|la actividad))?)\s*[?!.]*$/.test(q0)||/^(?:y )?(?:el|la|los|las) siguientes?[?!.]*$/.test(q0)||/^(?:y )?despues de (?:eso|ese|esa|el evento|la actividad)\s*[?!.]*$/.test(q0);
  if(!q0)return 'Escribime una consulta y reviso tus datos.';
+ if(/pronosticos|pronostico|aciertos|fallos|fallados|pendientes de pronosticos/.test(q0)){
+  const a=S.pr||[],w=a.filter(x=>x.status==='Acertado').length,l=a.filter(x=>x.status==='Fallado').length,p=a.filter(x=>x.status==='Pendiente').length,d=w+l;
+  if(/pendient/.test(q0))return 'Tenés '+p+' pronóstico'+(p===1?'':'s')+' pendiente'+(p===1?'':'s')+'.';
+  if(/aciert|fall|efectividad|rendimiento|resultado/.test(q0))return 'Tu historial tiene '+a.length+' pronósticos: '+w+' acertados, '+l+' fallados y '+p+' pendientes. Efectividad: '+(d?Math.round(w/d*100):0)+'%. Puntos netos: '+(w-l>0?'+':'')+(w-l)+' PTS.';
+  return 'Tenés '+a.length+' pronósticos registrados: '+w+' acertados, '+l+' fallados y '+p+' pendientes. Tu puntuación neta es '+(w-l>0?'+':'')+(w-l)+' PTS.';
+ }
  let q=q0,topic='',team='',range=false,label='hoy',from=new Date(base),to=new Date(base),explicitDate=false;
  const days=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
  const userTurns=intelChat.filter(x=>x.role==='user'),prev=userTurns[userTurns.length-2];
@@ -978,10 +1021,10 @@ function quickOpen(kind){
  else if(kind==='football')go('foot');
 }
 function render(){
- const views={home,cal,gym,prof,foot,rem,intel:intelligence};
+ const views={home,cal,gym,prof,foot,rem,pred:predictions,intel:intelligence};
  $('#mn').innerHTML=(views[T]||home)()+'<button class="quick-fab" onclick="quickMenu()" aria-label="Crear nuevo" title="Crear nuevo"><span>＋</span><small>Crear</small></button>';
  if(T==='intel')intelPaint();
- const items=[['home',I.home,'Inicio'],['cal',I.cal,'Calendario'],['rem',I.rem,'Recordatorios'],['gym',I.gym,'Gym'],['foot',I.foot,'Fútbol'],['intel',I.intel,'Intelligence'],['prof',I.prof,'Perfil']];
+ const items=[['home',I.home,'Inicio'],['cal',I.cal,'Calendario'],['rem',I.rem,'Recordatorios'],['gym',I.gym,'Gym'],['foot',I.foot,'Fútbol'],['pred','◈','Pronósticos'],['intel',I.intel,'Intelligence'],['prof',I.prof,'Perfil']];
  $('#nv').innerHTML='<div class="nav-brand"><span class="nav-mark">M</span><div><b>MyDay</b><small>PERSONAL MANAGER</small></div></div><div class="nav-links">'+items.map(([k,i,n])=>`<button class="${T==k?'on':''}" ${T==k?'aria-current="page"':''} onclick="go('${k}')"><span class="nav-icon">${i}</span><span class="nav-label">${n}</span></button>`).join('')+'</div><div class="nav-foot"><span>Tu día, bajo control.</span></div>';
 }
 function tick(){const now=Date.now(),t=today(),fire=(id,a,b)=>{if(S.fired[id])return;S.fired[id]=1;save();toast(a+(b?' — '+b:''));try{if(Notification.permission==='granted'&&!window.__mydayPushReady)navigator.serviceWorker.ready.then(reg=>reg.showNotification(a,{body:b||'',icon:'./icon.svg',tag:id})).catch(()=>{})}catch(e){}};
