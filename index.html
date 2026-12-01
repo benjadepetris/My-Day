@@ -493,6 +493,26 @@ main .card,main .hero,main .football-head{animation:myday-enter .28s ease both}
  #nv .nav-toggle{display:none!important}
  #nv .nav-links{display:flex!important;position:static!important;flex-direction:column!important}
 }
+
+/* NAVIGATION REPAIR: single predictable responsive accordion */
+#nv .nav-toggle{display:none}
+@media(max-width:759px){
+ #nv{position:fixed!important;left:12px!important;right:12px!important;top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;width:auto!important;z-index:100!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;gap:0!important;padding:0!important;overflow:visible!important;border:1px solid var(--l)!important;border-radius:18px!important;background:var(--c)!important;box-shadow:0 10px 35px rgba(10,22,55,.2)!important}
+ #nv .nav-brand,#nv .nav-foot{display:none!important}
+ #nv .nav-toggle{display:flex!important;position:relative!important;z-index:2!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:60px!important;padding:0 16px!important;border:0!important;border-radius:18px!important;background:var(--c)!important;color:var(--t)!important;font:600 15px -apple-system,BlinkMacSystemFont,sans-serif!important;text-align:left!important;cursor:pointer!important}
+ #nv .nav-current-icon{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;flex:none!important;border-radius:11px!important;background:var(--as)!important;color:var(--a)!important;font-size:20px!important}
+ #nv .nav-current-label{display:block!important;flex:1!important;font-size:14px!important;font-weight:750!important}
+ #nv .nav-chevron{display:block!important;font-size:20px!important;color:var(--m)!important;transition:transform .18s!important}
+ #nv.expanded .nav-chevron{transform:rotate(180deg)!important}
+ #nv .nav-links{display:none!important;position:absolute!important;left:0!important;right:0!important;bottom:calc(100% + 9px)!important;z-index:101!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;padding:10px!important;border:1px solid var(--l)!important;border-radius:18px!important;background:var(--c)!important;box-shadow:0 14px 35px rgba(10,22,55,.2)!important}
+ #nv.expanded .nav-links{display:grid!important}
+ #nv .nav-links button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;min-height:48px!important;padding:8px 10px!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;color:var(--t)!important;text-align:left!important;cursor:pointer!important}
+ #nv .nav-links button.on{background:var(--as)!important;border-color:color-mix(in srgb,var(--a) 25%,transparent)!important;color:var(--a)!important}
+ #nv .nav-icon{display:grid!important;place-items:center!important;width:25px!important;height:25px!important;flex:none!important;font-size:19px!important}
+ #nv .nav-icon svg{display:block!important;width:20px!important;height:20px!important}
+ #nv .nav-label{display:block!important;font-size:12px!important;font-weight:650!important;line-height:1.2!important;white-space:normal!important}
+}
+@media(min-width:760px){#nv .nav-toggle{display:none!important}#nv .nav-links{display:flex!important;position:static!important;flex-direction:column!important}}
 </style></head><body>
 <main id="mn" tabindex="-1"></main><nav id="nv" aria-label="Navegación principal"></nav><div id="md"></div><div id="tt" role="status" aria-live="polite"></div>
 <script src="./push-config.js"></script>
@@ -1098,7 +1118,7 @@ function quickOpen(kind){
  else if(kind==='workout')editLg();
  else if(kind==='football')go('foot');
 }
-function toggleNav(){const n=$('#nv');n.classList.toggle('expanded');const b=$('#nav-toggle');if(b)b.setAttribute('aria-expanded',n.classList.contains('expanded')?'true':'false')}
+function toggleNav(){const n=$('#nv');if(!n)return;const open=!n.classList.contains('expanded');n.classList.toggle('expanded',open);const b=n.querySelector('#nav-toggle');if(b)b.setAttribute('aria-expanded',open?'true':'false')}
 function render(){
  const views={home,cal,gym,prof,foot,rem,pred:predictions,intel:intelligence};
  $('#mn').innerHTML=(views[T]||home)()+'<button class="quick-fab" onclick="quickMenu()" aria-label="Crear nuevo" title="Crear nuevo"><span>＋</span><small>Crear</small></button>';
