@@ -562,6 +562,17 @@ input,select,textarea{font-size:16px}input:focus,select:focus,textarea:focus{out
 .pm-note{padding:6px 0}.pm-w{background:#16845a;color:#fff}
 .predictions-page .seg{margin:0 0 12px}
 @media(min-width:600px){.pm-grid{grid-template-columns:repeat(4,1fr)}}
+
+/* Apuestas v4: modal por encima del dock + extras */
+#md{z-index:200}#tt{z-index:300}
+body:has(#md.on) #dock,body:has(#md.on) .quick-fab{display:none}
+.pm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 6px}.pm-chips:empty{display:none}
+.pm-chip{border:1px solid var(--l);background:var(--bg);color:var(--t);border-radius:20px;padding:7px 12px;font:600 13px inherit;font-family:inherit}
+.pm-chart{display:block;width:100%;height:60px;margin:10px 0 6px;color:var(--t)}
+.pm-bank{display:block;margin:6px 0 10px;font-size:13px;color:var(--m)}.pm-bank b{color:var(--t)}
+.pm-sum2>b{display:block;margin-bottom:6px}.pm-sum2>div{display:grid;grid-template-columns:1fr auto 54px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--l);text-transform:capitalize}
+.pm-sum2 em{font-style:normal;font-weight:800}.pm-sum2 small{text-align:right;text-transform:none}.pm-sum2 span small{text-align:left;display:block}
+.pred-card .row{justify-content:flex-end}
 </style></head><body>
 <main id="mn" tabindex="-1"></main><div id="dock" role="navigation" aria-label="Navegación principal"></div><div id="md"></div><div id="tt" role="status" aria-live="polite"></div>
 <script src="./push-config.js"></script>
@@ -905,9 +916,10 @@ const pRes=x=>{const st=x.status||'Pendiente',k=+x.stake||0,o=totO(x);const r=st
 const PST={Pendiente:'Pendiente',Acertado:'Ganada',Fallado:'Perdida',Anulado:'Anulada',Cashout:'Cashout'};
 let PF={st:'all',per:'all'};
 function pf(k,v){PF[k]=v;render()}
-function editPron(id){
+function editPron(id,preset){
  const old=S.pr.find(x=>x.id===id),M=$('#md'),ea=v=>esc(v).replace(/'/g,'&#39;');
- const b=old?{...old}:{type:'Simple',date:today(),status:'Pendiente'};
+ const b=old?{...old}:{type:'Simple',date:today(),status:'Pendiente'};if(preset)b.status=preset;
+ const rs=[...new Set(S.pr.slice().reverse().map(x=>+x.stake).filter(n=>n>0))].slice(0,4);
  let data=old?pLegs(old).map(l=>({...l})):[{selection:'',match:'',odds:0}];
  if(b.type==='Combinada'&&data.length<2)data.push({selection:'',match:'',odds:0});
  const q=n=>M.querySelector(n),type=()=>q('[name=type]').value;
@@ -918,10 +930,10 @@ function editPron(id){
  M.innerHTML=`<div class="sh pron-dialog" role="dialog" aria-modal="true"><div class="pron-dialog-head"><div><span class="home-kicker">MYDAY · APUESTAS</span><h3>${id?'Editar apuesta':'Nueva apuesta'}</h3></div><button class="b g s" id="cn" aria-label="Cerrar">✕</button></div>
  <label>Tipo<select name="type"><option value="Simple" ${b.type!=='Combinada'?'selected':''}>Simple · una selección</option><option value="Combinada" ${b.type==='Combinada'?'selected':''}>Combinada · 2 o más</option></select></label>
  <div id="pron-legs"></div>
- <label>Monto apostado ($)<input name="stake" inputmode="decimal" autocomplete="off" value="${ea(b.stake||'')}" placeholder="Ej.: 5000"></label>
+ <label>Monto apostado ($)<input name="stake" inputmode="decimal" autocomplete="off" value="${ea(b.stake||'')}" placeholder="Ej.: 5000"></label><div class="pm-chips">${rs.map(n=>`<button type="button" class="pm-chip" data-st="${n}">${money(n)}</button>`).join('')}</div>
  <div class="pm-sum" id="sum"></div>
  <label>Fecha<input name="date" type="date" value="${ea(b.date||today())}"></label>
- <label>Casa de apuestas (opcional)<input name="casa" value="${ea(b.casa||'')}" placeholder="Ej.: Bet365"></label>
+ <label>Casa de apuestas (opcional)<input name="casa" value="${ea(b.casa||'')}" placeholder="Ej.: Bet365" list="casas"><datalist id="casas">${[...new Set(S.pr.map(x=>x.casa).filter(Boolean))].map(c=>`<option value="${ea(c)}">`).join('')}</datalist></label>
  <label>Estado<select name="status">${Object.entries(PST).map(([k,v])=>`<option value="${k}" ${(b.status||'Pendiente')===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <label id="cashl" style="display:${b.status==='Cashout'?'block':'none'}">Monto recibido por el cashout ($)<input name="cash" inputmode="decimal" value="${ea(b.cash||'')}"></label>
  <label>Nota (opcional)<input name="note" value="${ea(b.note||'')}" placeholder="Ej.: pick del analista, confianza alta"></label>
@@ -931,7 +943,7 @@ function editPron(id){
  q('#cn').onclick=q('#cancel').onclick=close;
  M.onchange=e=>{if(!q('#pron-legs'))return;if(e.target.name==='type'){cap();if(type()==='Combinada'&&data.length<2)data.push({selection:'',match:'',odds:0});draw()}if(e.target.name==='status')q('#cashl').style.display=e.target.value==='Cashout'?'block':'none'};
  M.oninput=e=>{if(q('#pron-legs')&&(e.target.matches('[data-o]')||e.target.name==='stake'))sum()};
- M.onclick=e=>{if(!q('#pron-legs'))return;if(e.target.id==='add-leg'){cap();data.push({selection:'',match:'',odds:0});draw()}const r=e.target.closest('[data-rm]');if(r){cap();data.splice(+r.dataset.rm,1);draw()}};
+ M.onclick=e=>{if(!q('#pron-legs'))return;const ch=e.target.closest('[data-st]');if(ch){q('[name=stake]').value=ch.dataset.st;sum()}if(e.target.id==='add-leg'){cap();data.push({selection:'',match:'',odds:0});draw()}const r=e.target.closest('[data-rm]');if(r){cap();data.splice(+r.dataset.rm,1);draw()}};
  q('#ok').onclick=()=>{cap();const E=m=>{q('#er').textContent=m},tp=type(),ls=(tp==='Simple'?data.slice(0,1):data).map(l=>({selection:l.selection.trim(),match:l.match.trim(),odds:pOdds(l.odds)})),date=q('[name=date]').value,stake=pMoney(q('[name=stake]').value),st=q('[name=status]').value,cash=pMoney(q('[name=cash]').value);
   if(!date)return E('Elegí una fecha.');
   if(tp==='Combinada'&&ls.length<2)return E('Una combinada necesita al menos 2 selecciones.');
@@ -943,6 +955,8 @@ function editPron(id){
   if(old)Object.assign(old,rec);else S.pr.push({id:uid(),...rec});close();save();render()};
  if(id)q('#dl').onclick=()=>{if(!confirm('¿Eliminar esta apuesta?'))return;S.pr=S.pr.filter(x=>x.id!==id);close();save();render()};
 }
+function dupPron(id){const o=S.pr.find(x=>x.id===id);if(!o)return;S.pr.push({...o,id:uid(),legs:pLegs(o).map(l=>({...l})),date:today(),status:'Pendiente',cash:0});save();render();toast('Apuesta duplicada como pendiente')}
+function editBank(){form('Banca inicial',[{n:'b',l:'Banca inicial ($)',v:S.bk||'',r:1}],v=>{const n=pMoney(v.b);if(!(n>0))return 'Ingresá un monto válido (ej.: 50000)';S.bk=n})}
 function setPronResult(id,st){const p=S.pr.find(x=>x.id===id);if(!p)return;p.status=st;save();render();toast((st==='Acertado'?'¡Ganada! ':'Perdida ')+sMoney(pRes(p)))}
 function predictions(){
  const now=new Date(),st=x=>x.status||'Pendiente',byD=(a,b)=>(b.date||'').localeCompare(a.date||'');
@@ -952,14 +966,24 @@ function predictions(){
  const net=done.reduce((s,x)=>s+pRes(x),0),staked=done.reduce((s,x)=>s+(+x.stake||0),0),roi=staked?net/staked*100:0,rate=won+lost?Math.round(won/(won+lost)*100):0;
  const open=pend.reduce((s,x)=>s+(+x.stake||0),0),ol=base.map(totO).filter(Boolean),avg=ol.length?ol.reduce((a,b)=>a+b,0)/ol.length:0;
  const dots=base.filter(x=>st(x)==='Acertado'||st(x)==='Fallado').sort(byD).slice(0,10).map(x=>'<i class="'+(st(x)==='Acertado'?'w':'l')+'"></i>').join('');
- const list=base.filter(x=>PF.st==='all'||st(x)===PF.st).sort(byD),cls=n=>n>0.004?'pos':n<-0.004?'neg':'';
+ const list=base.filter(x=>PF.st==='all'||st(x)===PF.st).sort((a,b)=>(st(b)==='Pendiente')-(st(a)==='Pendiente')||byD(a,b)),cls=n=>n>0.004?'pos':n<-0.004?'neg':'';
  const seg=(k,arr)=>'<div class="seg">'+arr.map(([v,l])=>`<button class="${PF[k]===v?'on':''}" onclick="pf('${k}','${v}')">${l}</button>`).join('')+'</div>';
+ const DN=['Acertado','Fallado','Cashout'],allDone=S.pr.filter(x=>DN.includes(st(x))),netAll=allDone.reduce((s,x)=>s+pRes(x),0),openAll=S.pr.filter(x=>st(x)==='Pendiente').reduce((s,x)=>s+(+x.stake||0),0);
+ const bank=S.bk>0?`<span class="pm-bank">Banca disponible <b>${money(S.bk+netAll-openAll)}</b></span>`:'';
+ let cum=0;const pts=done.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(x=>cum+=pRes(x));
+ const chart=pts.length>1?(()=>{const all=[0,...pts],mn=Math.min(...all),mx=Math.max(...all),rg=(mx-mn)||1,X=i=>i/(all.length-1)*300,Y=v=>56-(v-mn)/rg*52;return `<svg class="pm-chart" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="300" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 3"/><polyline fill="none" stroke="${net>=0?'#16845a':'#c8423f'}" stroke-width="2.5" stroke-linejoin="round" points="${all.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/></svg>`})():'';
+ const grp=arr=>{const d=arr.filter(x=>DN.includes(st(x))),n=d.reduce((s,x)=>s+pRes(x),0),k=d.reduce((s,x)=>s+(+x.stake||0),0);return{c:arr.length,n,roi:k?n/k*100:0}};
+ const rows=[['Simples',grp(base.filter(x=>x.type!=='Combinada'))],['Combinadas',grp(base.filter(x=>x.type==='Combinada'))]],bm={};
+ done.forEach(x=>{const m=(x.date||'').slice(0,7);if(m)(bm[m]=bm[m]||[]).push(x)});
+ Object.keys(bm).sort().reverse().slice(0,4).forEach(m=>{const [y,mm]=m.split('-');rows.push([new Date(+y,+mm-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'}),grp(bm[m])])});
+ const summ=base.length?`<div class="card pm-sum2"><b>Resumen</b>${rows.map(([l,g])=>`<div><span>${l}<small>${g.c} apuestas</small></span><em class="${cls(g.n)}">${sMoney(g.n)}</em><small>${g.roi>0?'+':''}${g.roi.toFixed(1)}%</small></div>`).join('')}</div>`:'';
  return `<section class="predictions-page">
  <header class="pred-hero"><span class="home-kicker">CONTROL DE APUESTAS</span><h1>Mis pronósticos</h1><p>Registrá cada apuesta con su monto y cuota, y seguí tu ganancia real.</p><button class="b pred-add" onclick="editPron()">＋ Nueva apuesta</button></header>
  ${seg('per',[['all','Todo'],['month','Este mes'],['7','7 días']])}
- <div class="card pm-hero"><small>Ganancia neta</small><strong class="${cls(net)}">${sMoney(net)}</strong><span>ROI ${roi>0?'+':''}${roi.toFixed(1)}% sobre ${money(staked)} apostados</span></div>
+ <div class="card pm-hero"><small>Ganancia neta</small><strong class="${cls(net)}">${sMoney(net)}</strong><span>ROI ${roi>0?'+':''}${roi.toFixed(1)}% sobre ${money(staked)} apostados</span>${chart}${bank}<button class="b g s" onclick="editBank()">${S.bk>0?'Editar banca':'Definir banca'}</button></div>
  <div class="pm-grid"><div class="pred-stat"><small>Efectividad</small><b>${rate}%</b></div><div class="pred-stat"><small>Ganadas / Perdidas</small><b>${won} / ${lost}</b></div><div class="pred-stat"><small>Pendientes</small><b>${pend.length}</b><small>${money(open)} en juego</small></div><div class="pred-stat"><small>Cuota media</small><b>${avg?'x'+avg.toFixed(2):'—'}</b></div></div>
  ${dots?`<div class="pm-dots"><small>Últimos resultados</small><div>${dots}</div></div>`:''}
+ ${summ}
  <div class="pred-history-head"><div><span class="home-kicker">ACTIVIDAD</span><h2>Historial</h2></div><span class="pred-count">${list.length} apuestas</span></div>
  ${seg('st',[['all','Todas'],['Pendiente','Pendientes'],['Acertado','Ganadas'],['Fallado','Perdidas']])}
  <div class="pred-list">${list.length?list.map(x=>{const legs=pLegs(x),s=st(x),o=totO(x),k=+x.stake||0,r=pRes(x);return `<article class="pred-card">
@@ -967,7 +991,7 @@ function predictions(){
   <div class="pred-legs">${legs.map((l,i)=>`<div class="pred-leg"><div class="pred-leg-number">${i+1}</div><div class="pred-leg-copy"><b>${esc(l.selection)}</b>${l.match?`<small>${esc(l.match)}</small>`:''}</div>${l.odds>0?'<span class="pred-odds">x'+Number(l.odds).toFixed(2)+'</span>':''}</div>`).join('')}</div>
   <div class="pm-money"><div><small>Monto</small><b>${k?money(k):'—'}</b></div><div><small>Cuota${legs.length>1?' total':''}</small><b>${o?'x'+o.toFixed(2):'—'}</b></div><div><small>${s==='Pendiente'?'Ganancia posible':'Resultado'}</small><b class="${s==='Pendiente'?'':cls(r)}">${s==='Pendiente'?(k&&o?sMoney(k*(o-1)):'—'):sMoney(r)}</b></div></div>
   ${x.note?`<small class="pm-note">${esc(x.note)}</small>`:''}
-  <div class="pred-card-foot"><span>${fd(x.date)}${x.casa?' · '+esc(x.casa):''}</span><div class="row">${s==='Pendiente'?`<button class="b s pm-w" onclick="setPronResult('${x.id}','Acertado')">✓ Ganada</button><button class="b s d" onclick="setPronResult('${x.id}','Fallado')">✕ Perdida</button>`:''}<button class="b g s" onclick="editPron('${x.id}')">Editar</button></div></div>
+  <div class="pred-card-foot"><span>${fd(x.date)}${x.casa?' · '+esc(x.casa):''}</span><div class="row">${s==='Pendiente'?`<button class="b s pm-w" onclick="setPronResult('${x.id}','Acertado')">✓ Ganada</button><button class="b s d" onclick="setPronResult('${x.id}','Fallado')">✕ Perdida</button><button class="b g s" onclick="editPron('${x.id}','Cashout')">Cashout</button>`:''}<button class="b g s" onclick="dupPron('${x.id}')" aria-label="Duplicar">⧉</button><button class="b g s" onclick="editPron('${x.id}')">Editar</button></div></div>
  </article>`}).join(''):`<div class="card pred-empty"><div class="pred-empty-icon">◈</div><h3>${S.pr.length?'Sin apuestas en este filtro':'Tu control empieza acá'}</h3><p>${S.pr.length?'Probá con otro período o estado.':'Cargá tu primera apuesta con su monto y cuota.'}</p><button class="b" onclick="editPron()">Nueva apuesta</button></div>`}</div>
  </section>`;
 }
