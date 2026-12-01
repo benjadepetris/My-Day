@@ -436,6 +436,47 @@ main .card,main .hero,main .football-head{animation:myday-enter .28s ease both}
 /* Mis pronósticos */
 .predictions-page{max-width:1080px;margin:0 auto}
 .predictions-page .card{padding:18px}
+/* MyDay navigation: compact mobile dock with expandable section sheet */
+#nv .nav-toggle{display:none}
+@media(max-width:759px){
+ body{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+ #nv{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0;padding:0;border:1px solid var(--l);border-radius:20px;background:var(--c);box-shadow:0 10px 35px rgba(10,22,55,.18);overflow:visible}
+ #nv .nav-brand,#nv .nav-foot{display:none}
+ #nv .nav-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0 17px;border:0;border-radius:19px;background:var(--c);color:var(--t);font:600 14px inherit;text-align:left}
+ #nv .nav-current-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--as);color:var(--a);font-size:20px}
+ #nv .nav-current-icon svg{width:20px;height:20px}
+ #nv .nav-current-label{flex:1;font-size:14px;font-weight:700}
+ #nv .nav-chevron{font-size:20px;color:var(--m);transition:transform .2s}
+ #nv.expanded .nav-chevron{transform:rotate(180deg)}
+ #nv .nav-links{display:none;position:absolute;left:0;right:0;bottom:calc(100% + 8px);padding:9px;background:var(--c);border:1px solid var(--l);border-radius:19px;box-shadow:0 14px 35px rgba(10,22,55,.18);grid-template-columns:1fr 1fr;gap:5px}
+ #nv.expanded .nav-links{display:grid}
+ #nv .nav-links button{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;min-height:47px;padding:7px 10px;border-radius:12px;text-align:left}
+ #nv .nav-icon{width:24px;height:24px;flex:none}
+ #nv .nav-label{font-size:12px;white-space:normal;letter-spacing:0}
+}
+.predictions-page{max-width:960px;margin:0 auto}
+.pred-hero{padding:24px;border:1px solid var(--l);border-radius:22px;background:linear-gradient(135deg,var(--c),var(--as));margin-bottom:14px}
+.pred-hero h1{font-size:32px;margin:6px 0}.pred-hero p{margin:0 0 17px;color:var(--m);font-size:14px}.pred-add{background:var(--a);color:#fff}
+.pred-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.pred-stat{padding:14px;border:1px solid var(--l);border-radius:16px;background:var(--c);min-width:0}
+.pred-stat small,.pred-overview small{display:block;color:var(--m);font-size:11px}.pred-stat b{display:block;font-size:24px;margin-top:5px}
+.pred-overview{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}.pred-overview .card{margin:0;padding:17px}.pred-overview strong{display:block;font-size:26px;margin:7px 0}.pred-overview span{font-size:11px;color:var(--m)}
+.pred-history-head{display:flex;align-items:end;justify-content:space-between;margin:22px 0 10px}.pred-history-head h2{margin:3px 0;font-size:21px}.pred-count{font-size:12px;color:var(--m)}
+.pred-list{display:grid;gap:11px}.pred-card{padding:16px;border:1px solid var(--l);border-radius:18px;background:var(--c);box-shadow:0 2px 9px rgba(30,35,70,.04)}
+.pred-card-top,.pred-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}.pred-type{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--m)}
+.pred-status{font-size:11px;font-weight:750;padding:5px 9px;border-radius:20px;background:var(--as)}.pred-status.won{color:#16845a;background:#16845a18}.pred-status.lost{color:var(--rd);background:color-mix(in srgb,var(--rd) 10%,transparent)}.pred-status.void{color:var(--m)}.pred-status.waiting{color:#a87916;background:#a8791618}
+.pred-legs{display:grid;gap:8px;margin:14px 0}.pred-leg{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:13px;background:var(--bg)}
+.pred-leg-number{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:8px;background:var(--as);color:var(--a);font-size:11px;font-weight:800}
+.pred-leg-copy{min-width:0}.pred-leg-copy b{display:block;font-size:14px;line-height:1.35}.pred-leg-copy small{margin-top:3px;font-size:12px}
+.pred-card-foot{padding-top:11px;border-top:1px solid var(--l);font-size:12px;color:var(--m)}.pred-card-foot .row{gap:6px}
+.pred-empty{text-align:center;padding:30px 18px}.pred-empty-icon{font-size:30px;color:var(--a)}.pred-empty p{color:var(--m);font-size:13px}
+.pron-dialog{max-height:82vh;overflow:auto}.pron-dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.pron-dialog-head h3{font-size:22px;margin:3px 0}
+.pron-dialog label{display:block;margin:12px 0;font-size:13px;font-weight:650;color:var(--t)}
+.pron-dialog input,.pron-dialog select{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid var(--l);border-radius:12px;background:var(--bg);color:var(--t);font:inherit;min-width:0}
+.pron-leg{padding:13px;margin:10px 0;border:1px solid var(--l);border-radius:15px;background:var(--bg)}
+.pron-leg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.pron-leg label{margin:9px 0}
+.pron-actions{padding-top:10px}.pron-result-actions{display:grid;gap:9px;margin:15px 0}.pron-result-actions button{width:100%}
+@media(max-width:420px){.pred-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pred-hero{padding:18px}.pred-hero h1{font-size:27px}.pred-overview{grid-template-columns:1fr}.pred-card{padding:13px}.pred-card-foot{align-items:flex-start;flex-direction:column}}
 </style></head><body>
 <main id="mn" tabindex="-1"></main><nav id="nv" aria-label="Navegación principal"></nav><div id="md"></div><div id="tt" role="status" aria-live="polite"></div>
 <script src="./push-config.js"></script>
@@ -769,35 +810,55 @@ function foot(){
 
 // PRONÓSTICOS — registro personal sin importes ni cuotas
 function editPron(id){
- const p=S.pr.find(x=>x.id===id)||{type:'Simple',selection:'',match:'',date:today(),status:'Pendiente'};
- form(id?'Editar pronóstico':'Nuevo pronóstico',[
-  {n:'type',l:'Tipo de pronóstico',t:'sel',o:[['Simple','Simple'],['Combinada','Combinada']],v:p.type||'Simple',r:1},
-  {n:'selection',l:p.type==='Combinada'?'Selecciones de la combinada':'Pronóstico',t:'area',v:p.selection,r:1},
-  {n:'match',l:'Partido / evento',v:p.match,r:1},
-  {n:'date',l:'Fecha',t:'date',v:p.date||today(),r:1},
-  {n:'status',l:'Resultado',t:'sel',o:[['Pendiente','Pendiente'],['Acertado','Acertado'],['Fallado','Fallado'],['Anulado','Anulado']],v:p.status||'Pendiente',r:1}
- ],v=>{up(S.pr,id,v)},id?rm(S.pr,id):null)
+ const old=S.pr.find(x=>x.id===id);
+ const initial=old?{...old,legs:Array.isArray(old.legs)&&old.legs.length?old.legs:[{selection:old.selection||'',match:old.match||''}]}:{type:'Simple',date:today(),legs:[{selection:'',match:''},{selection:'',match:''}]};
+ const M=$('#md');let data=initial.type==='Combinada'?(initial.legs.length>=2?initial.legs:[...initial.legs,{selection:'',match:''}]):[initial.legs[0]||{selection:'',match:''}];
+ const escA=v=>esc(v).replace(/'/g,'&#39;');
+ const draw=()=>{
+  const isCombo=M.querySelector('[name=type]')?.value||initial.type;
+  M.querySelector('#pron-legs').innerHTML=data.slice(0,isCombo==='Simple'?1:undefined).map((leg,i)=>`<div class="pron-leg"><div class="pron-leg-head"><b>${isCombo==='Simple'?'Selección':'Selección '+(i+1)}</b>${isCombo==='Combinada'&&data.length>2?`<button type="button" class="b g s" data-remove="${i}" aria-label="Quitar selección ${i+1}">Quitar</button>`:''}</div><label>Pronóstico<input data-leg-selection="${i}" value="${escA(leg.selection)}" placeholder="Ej.: Más de 1.5 goles"></label><label>Partido<input data-leg-match="${i}" value="${escA(leg.match)}" placeholder="Equipo A vs Equipo B"></label></div>`).join('')+(isCombo==='Combinada'?'<button type="button" class="b g s" id="add-leg">＋ Agregar otra selección</button>':'');
+ };
+ M.innerHTML=`<div class="sh pron-dialog" role="dialog" aria-modal="true" aria-labelledby="pron-title"><div class="pron-dialog-head"><div><span class="home-kicker">MYDAY · PRONÓSTICOS</span><h3 id="pron-title">${id?'Editar pronóstico':'Nuevo pronóstico'}</h3></div><button class="b g s" id="cn" aria-label="Cerrar">✕</button></div><label>Tipo de pronóstico<select name="type"><option value="Simple" ${initial.type!=='Combinada'?'selected':''}>Simple · una selección</option><option value="Combinada" ${initial.type==='Combinada'?'selected':''}>Combinada · 2 o más selecciones</option></select></label><div id="pron-legs"></div><label>Fecha<input name="date" type="date" value="${escA(initial.date||today())}"></label><p class="er" id="er"></p><div class="row pron-actions"><button class="b" id="ok">Guardar pronóstico</button>${id?'<button class="b d" id="dl">Eliminar</button>':''}<button class="b g" id="cancel">Cancelar</button></div></div>`;
+ M.classList.add('on');draw();
+ M.querySelector('#cn').onclick=M.querySelector('#cancel').onclick=()=>{M.classList.remove('on');M.innerHTML=''};
+ M.querySelector('[name=type]').addEventListener('change',e=>{if(e.target.value==='Combinada'&&data.length<2)data.push({selection:'',match:''});draw()});
+ M.addEventListener('click',e=>{
+  if(e.target.id==='add-leg'){data.push({selection:'',match:''});draw()}
+  const rem=e.target.closest('[data-remove]');if(rem){data.splice(+rem.dataset.remove,1);draw()}
+ });
+ M.querySelector('#ok').onclick=()=>{
+  data=data.map((x,i)=>({selection:M.querySelector('[data-leg-selection="'+i+'"]')?.value.trim()??x.selection,match:M.querySelector('[data-leg-match="'+i+'"]')?.value.trim()??x.match}));
+  const type=M.querySelector('[name=type]').value,date=M.querySelector('[name=date]').value;
+  const legs=type==='Simple'?data.slice(0,1):data;
+  if(!date){M.querySelector('#er').textContent='Elegí una fecha.';return}
+  if(type==='Combinada'&&legs.length<2){M.querySelector('#er').textContent='Una combinada necesita al menos 2 selecciones.';return}
+  if(legs.some(x=>!x.selection||!x.match)){M.querySelector('#er').textContent='Completá el pronóstico y el partido de cada selección.';return}
+  const record={type,date,legs,status:old?.status||'Pendiente'};
+  if(old)Object.assign(old,record);else S.pr.push({id:uid(),...record});
+  M.classList.remove('on');M.innerHTML='';save();render();
+ };
+ if(id)M.querySelector('#dl').onclick=()=>{if(!confirm('¿Eliminar este pronóstico?'))return;S.pr=S.pr.filter(x=>x.id!==id);M.classList.remove('on');M.innerHTML='';save();render()};
+}
+function setPronResult(id){
+ const p=S.pr.find(x=>x.id===id);if(!p)return;
+ const M=$('#md');M.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-labelledby="result-title"><h3 id="result-title">Registrar resultado</h3><p class="sub">¿Cómo terminó este pronóstico?</p><div class="pron-result-actions"><button class="b" data-result="Acertado">✓ Acertado</button><button class="b d" data-result="Fallado">✕ Fallado</button><button class="b g" data-result="Anulado">Anulado</button></div><button class="b g" id="cancel-result">Cancelar</button></div>`;
+ M.classList.add('on');M.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{p.status=b.dataset.result;save();M.classList.remove('on');M.innerHTML='';render()});M.querySelector('#cancel-result').onclick=()=>{M.classList.remove('on');M.innerHTML=''};
 }
 function predictions(){
  const all=[...S.pr].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- const won=all.filter(x=>x.status==='Acertado').length,lost=all.filter(x=>x.status==='Fallado').length,pending=all.filter(x=>x.status==='Pendiente').length,done=won+lost,rate=done?Math.round(won/done*100):0,score=won-lost;
- const status=x=>x==='Acertado'?'success':x==='Fallado'?'danger':x==='Anulado'?'secondary':'warning';
- return `<section class="home-section">
- <div class="home-section-head"><div><span class="home-kicker">SEGUIMIENTO PERSONAL</span><h1>Mis pronósticos</h1><p class="sub">Registrá tus selecciones y seguí sus resultados.</p></div></div>
- <div class="row" style="gap:10px;flex-wrap:wrap;margin:16px 0"><button class="b" onclick="editPron()">＋ Nuevo pronóstico</button></div>
- <div class="home-stats" style="margin-bottom:14px">
-  <div><b>${all.length}</b><small>Registrados</small></div><div><b>${won}</b><small>Acertados</small></div><div><b>${lost}</b><small>Fallados</small></div><div><b>${pending}</b><small>Pendientes</small></div>
- </div>
- <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:18px">
-  <div class="card"><small class="muted">Efectividad</small><h2 style="margin:8px 0">${rate}%</h2><small class="muted">Sobre resultados definidos</small></div>
-  <div class="card"><small class="muted">Puntos netos</small><h2 style="margin:8px 0;color:${score>=0?'var(--a)':'var(--rd)'}">${score>0?'+':''}${score} PTS</h2><small class="muted">Aciertos menos fallos</small></div>
- </div>
- <div class="card"><div class="row sp"><h2>Historial</h2><small class="muted">${all.length} registros</small></div>
- ${all.length?all.map(x=>`<div class="it" role="button" tabindex="0" onclick="editPron('${x.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();editPron('${x.id}')}" style="cursor:pointer">
-  <div style="min-width:0;flex:1"><b>${esc(x.match)}</b><small>${esc(x.selection)} · ${x.type==='Combinada'?'Combinada':'Simple'} · ${fd(x.date)}</small></div>
-  <span class="ch" style="background:var(--as);color:var(--n)">${esc(x.status)}</span>
- </div>`).join(''):empty('Todavía no registraste pronósticos.')}
- </div></section>`;
+ const won=all.filter(x=>x.status==='Acertado').length,lost=all.filter(x=>x.status==='Fallado').length,pending=all.filter(x=>!x.status||x.status==='Pendiente').length,done=won+lost,rate=done?Math.round(won/done*100):0,score=won-lost;
+ const legList=x=>Array.isArray(x.legs)&&x.legs.length?x.legs:[{selection:x.selection||'',match:x.match||''}];
+ return `<section class="predictions-page">
+ <header class="pred-hero"><span class="home-kicker">SEGUIMIENTO DEPORTIVO</span><h1>Mis pronósticos</h1><p>Un espacio para registrar tus selecciones y revisar cómo te fue.</p><button class="b pred-add" onclick="editPron()">＋ Nuevo pronóstico</button></header>
+ <div class="pred-stats"><div class="pred-stat"><small>Registrados</small><b>${all.length}</b></div><div class="pred-stat"><small>Acertados</small><b>${won}</b></div><div class="pred-stat"><small>Fallados</small><b>${lost}</b></div><div class="pred-stat"><small>Pendientes</small><b>${pending}</b></div></div>
+ <div class="pred-overview"><div class="card"><small>Efectividad</small><strong>${rate}%</strong><span>Sobre resultados definidos</span></div><div class="card"><small>Balance de puntos virtuales</small><strong>${score>0?'+':''}${score} PTS</strong><span>Un punto por acierto y −1 por fallo</span></div></div>
+ <div class="pred-history-head"><div><span class="home-kicker">ACTIVIDAD</span><h2>Historial</h2></div><span class="pred-count">${all.length} registros</span></div>
+ <div class="pred-list">${all.length?all.map(x=>{const legs=legList(x);const status=x.status||'Pendiente';return `<article class="pred-card">
+  <div class="pred-card-top"><span class="pred-type">${x.type==='Combinada'?'COMBINADA':'SIMPLE'} · ${legs.length} ${legs.length===1?'SELECCIÓN':'SELECCIONES'}</span><span class="pred-status ${status==='Acertado'?'won':status==='Fallado'?'lost':status==='Anulado'?'void':'waiting'}">${esc(status)}</span></div>
+  <div class="pred-legs">${legs.map((leg,i)=>`<div class="pred-leg"><div class="pred-leg-number">${i+1}</div><div class="pred-leg-copy"><b>${esc(leg.selection)}</b><small>${esc(leg.match)}</small></div></div>`).join('')}</div>
+  <div class="pred-card-foot"><span>${fd(x.date)}</span><div class="row"><button class="b g s" onclick="editPron('${x.id}')">Editar</button>${status==='Pendiente'?'<button class="b s" onclick="setPronResult(\''+x.id+'\')">Registrar resultado</button>':''}</div></div>
+ </article>`}).join(''):'<div class="card pred-empty"><div class="pred-empty-icon">◈</div><h3>Tu historial empieza acá</h3><p>Creá un pronóstico simple o una combinada para llevar un registro.</p><button class="b" onclick="editPron()">Crear primer pronóstico</button></div>'}</div>
+ </section>`;
 }
 
 // INICIO / PERFIL
@@ -1020,12 +1081,14 @@ function quickOpen(kind){
  else if(kind==='workout')editLg();
  else if(kind==='football')go('foot');
 }
+function toggleNav(){const n=$('#nv');n.classList.toggle('expanded');const b=$('#nav-toggle');if(b)b.setAttribute('aria-expanded',n.classList.contains('expanded')?'true':'false')}
 function render(){
  const views={home,cal,gym,prof,foot,rem,pred:predictions,intel:intelligence};
  $('#mn').innerHTML=(views[T]||home)()+'<button class="quick-fab" onclick="quickMenu()" aria-label="Crear nuevo" title="Crear nuevo"><span>＋</span><small>Crear</small></button>';
  if(T==='intel')intelPaint();
  const items=[['home',I.home,'Inicio'],['cal',I.cal,'Calendario'],['rem',I.rem,'Recordatorios'],['gym',I.gym,'Gym'],['foot',I.foot,'Fútbol'],['pred','◈','Pronósticos'],['intel',I.intel,'Intelligence'],['prof',I.prof,'Perfil']];
- $('#nv').innerHTML='<div class="nav-brand"><span class="nav-mark">M</span><div><b>MyDay</b><small>PERSONAL MANAGER</small></div></div><div class="nav-links">'+items.map(([k,i,n])=>`<button class="${T==k?'on':''}" ${T==k?'aria-current="page"':''} onclick="go('${k}')"><span class="nav-icon">${i}</span><span class="nav-label">${n}</span></button>`).join('')+'</div><div class="nav-foot"><span>Tu día, bajo control.</span></div>';
+ const active=items.find(x=>x[0]===T)||items[0];
+ $('#nv').innerHTML='<div class="nav-brand"><span class="nav-mark">M</span><div><b>MyDay</b><small>PERSONAL MANAGER</small></div></div><button class="nav-toggle" id="nav-toggle" onclick="toggleNav()" aria-expanded="false" aria-controls="nav-links"><span class="nav-current-icon">'+active[1]+'</span><span class="nav-current-label">'+active[2]+'</span><span class="nav-chevron">⌃</span></button><div class="nav-links" id="nav-links">'+items.map(([k,i,n])=>`<button class="${T==k?'on':''}" ${T==k?'aria-current="page"':''} onclick="go('${k}')"><span class="nav-icon">${i}</span><span class="nav-label">${n}</span></button>`).join('')+'</div><div class="nav-foot"><span>Tu día, bajo control.</span></div>';
 }
 function tick(){const now=Date.now(),t=today(),fire=(id,a,b)=>{if(S.fired[id])return;S.fired[id]=1;save();toast(a+(b?' — '+b:''));try{if(Notification.permission==='granted'&&!window.__mydayPushReady)navigator.serviceWorker.ready.then(reg=>reg.showNotification(a,{body:b||'',icon:'./icon.svg',tag:id})).catch(()=>{})}catch(e){}};
  S.rm.forEach(r=>{if(r.on!='0'&&!rdone(r)&&occ(r,t)&&new Date(t+'T'+r.time)<=now)fire('r'+r.id+t,r.title,r.desc)});
