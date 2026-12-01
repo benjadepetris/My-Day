@@ -442,7 +442,7 @@ main .card,main .hero,main .football-head{animation:myday-enter .28s ease both}
  body{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
  #nv{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0;padding:0;border:1px solid var(--l);border-radius:20px;background:var(--c);box-shadow:0 10px 35px rgba(10,22,55,.18);overflow:visible}
  #nv .nav-brand,#nv .nav-foot{display:none}
- #nv .nav-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0 17px;border:0;border-radius:19px;background:var(--c);color:var(--t);font:600 14px inherit;text-align:left}
+ #nv .nav-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0 17px;border:0;border-radius:19px;background:var(--c);color:var(--t);font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left}
  #nv .nav-current-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--as);color:var(--a);font-size:20px}
  #nv .nav-current-icon svg{width:20px;height:20px}
  #nv .nav-current-label{flex:1;font-size:14px;font-weight:700}
@@ -814,6 +814,7 @@ function editPron(id){
  const initial=old?{...old,legs:Array.isArray(old.legs)&&old.legs.length?old.legs:[{selection:old.selection||'',match:old.match||''}]}:{type:'Simple',date:today(),legs:[{selection:'',match:''},{selection:'',match:''}]};
  const M=$('#md');let data=initial.type==='Combinada'?(initial.legs.length>=2?initial.legs:[...initial.legs,{selection:'',match:''}]):[initial.legs[0]||{selection:'',match:''}];
  const escA=v=>esc(v).replace(/'/g,'&#39;');
+ const capture=()=>{data=data.map((x,i)=>({selection:M.querySelector('[data-leg-selection="'+i+'"]')?.value??x.selection,match:M.querySelector('[data-leg-match="'+i+'"]')?.value??x.match}))};
  const draw=()=>{
   const isCombo=M.querySelector('[name=type]')?.value||initial.type;
   M.querySelector('#pron-legs').innerHTML=data.slice(0,isCombo==='Simple'?1:undefined).map((leg,i)=>`<div class="pron-leg"><div class="pron-leg-head"><b>${isCombo==='Simple'?'Selección':'Selección '+(i+1)}</b>${isCombo==='Combinada'&&data.length>2?`<button type="button" class="b g s" data-remove="${i}" aria-label="Quitar selección ${i+1}">Quitar</button>`:''}</div><label>Pronóstico<input data-leg-selection="${i}" value="${escA(leg.selection)}" placeholder="Ej.: Más de 1.5 goles"></label><label>Partido<input data-leg-match="${i}" value="${escA(leg.match)}" placeholder="Equipo A vs Equipo B"></label></div>`).join('')+(isCombo==='Combinada'?'<button type="button" class="b g s" id="add-leg">＋ Agregar otra selección</button>':'');
@@ -821,13 +822,13 @@ function editPron(id){
  M.innerHTML=`<div class="sh pron-dialog" role="dialog" aria-modal="true" aria-labelledby="pron-title"><div class="pron-dialog-head"><div><span class="home-kicker">MYDAY · PRONÓSTICOS</span><h3 id="pron-title">${id?'Editar pronóstico':'Nuevo pronóstico'}</h3></div><button class="b g s" id="cn" aria-label="Cerrar">✕</button></div><label>Tipo de pronóstico<select name="type"><option value="Simple" ${initial.type!=='Combinada'?'selected':''}>Simple · una selección</option><option value="Combinada" ${initial.type==='Combinada'?'selected':''}>Combinada · 2 o más selecciones</option></select></label><div id="pron-legs"></div><label>Fecha<input name="date" type="date" value="${escA(initial.date||today())}"></label><p class="er" id="er"></p><div class="row pron-actions"><button class="b" id="ok">Guardar pronóstico</button>${id?'<button class="b d" id="dl">Eliminar</button>':''}<button class="b g" id="cancel">Cancelar</button></div></div>`;
  M.classList.add('on');draw();
  M.querySelector('#cn').onclick=M.querySelector('#cancel').onclick=()=>{M.classList.remove('on');M.innerHTML=''};
- M.querySelector('[name=type]').addEventListener('change',e=>{if(e.target.value==='Combinada'&&data.length<2)data.push({selection:'',match:''});draw()});
+ M.querySelector('[name=type]').addEventListener('change',e=>{capture();if(e.target.value==='Combinada'&&data.length<2)data.push({selection:'',match:''});draw()});
  M.addEventListener('click',e=>{
-  if(e.target.id==='add-leg'){data.push({selection:'',match:''});draw()}
-  const rem=e.target.closest('[data-remove]');if(rem){data.splice(+rem.dataset.remove,1);draw()}
+  if(e.target.id==='add-leg'){capture();data.push({selection:'',match:''});draw()}
+  const rem=e.target.closest('[data-remove]');if(rem){capture();data.splice(+rem.dataset.remove,1);draw()}
  });
  M.querySelector('#ok').onclick=()=>{
-  data=data.map((x,i)=>({selection:M.querySelector('[data-leg-selection="'+i+'"]')?.value.trim()??x.selection,match:M.querySelector('[data-leg-match="'+i+'"]')?.value.trim()??x.match}));
+  capture();data=data.map(x=>({selection:x.selection.trim(),match:x.match.trim()}));
   const type=M.querySelector('[name=type]').value,date=M.querySelector('[name=date]').value;
   const legs=type==='Simple'?data.slice(0,1):data;
   if(!date){M.querySelector('#er').textContent='Elegí una fecha.';return}
