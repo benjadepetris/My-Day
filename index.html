@@ -513,8 +513,43 @@ main .card,main .hero,main .football-head{animation:myday-enter .28s ease both}
  #nv .nav-label{display:block!important;font-size:12px!important;font-weight:650!important;line-height:1.2!important;white-space:normal!important}
 }
 @media(min-width:760px){#nv .nav-toggle{display:none!important}#nv .nav-links{display:flex!important;position:static!important;flex-direction:column!important}}
+
+/* ===== MyDay v2: dock móvil, cuotas y refinamientos ===== */
+html{-webkit-text-size-adjust:100%}body{overscroll-behavior-y:none}
+button,select,.it,.dy,.q{touch-action:manipulation}
+body:has(#md.on){overflow:hidden}
+#md{overscroll-behavior:contain;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sh{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.b,.q{min-height:44px}.b.s{min-height:38px}.b:active,.q:active{transform:scale(.97)}
+input,select,textarea{font-size:16px}input:focus,select:focus,textarea:focus{outline:2px solid var(--a);outline-offset:1px}
+#tt{box-shadow:0 10px 30px -10px rgba(10,22,55,.45)}
+#dock{position:fixed;z-index:100;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.dk-bar{position:relative;z-index:2;display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:0 16px;border:1px solid var(--l);border-radius:20px;background:var(--c);color:var(--t);font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 10px 30px -10px rgba(10,22,55,.35);cursor:pointer}
+.dk-ico{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;background:var(--as);color:var(--a);font-size:19px}
+.dk-ico svg,.dk-i svg{width:20px;height:20px;display:block}
+.dk-lbl{flex:1;text-align:left}.dk-chev{color:var(--m);font-size:20px;transition:transform .2s}#dock.open .dk-chev{transform:rotate(180deg)}
+.dk-scrim{position:fixed;inset:0;z-index:0;background:rgba(8,12,25,.42);opacity:0;pointer-events:none;transition:opacity .2s}
+#dock.open .dk-scrim{opacity:1;pointer-events:auto}
+.dk-sheet{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px;border:1px solid var(--l);border-radius:20px;background:var(--c);box-shadow:0 18px 40px -12px rgba(10,22,55,.4);opacity:0;visibility:hidden;transform:translateY(12px) scale(.98);transition:opacity .18s,transform .18s,visibility .18s}
+#dock.open .dk-sheet{opacity:1;visibility:visible;transform:none}
+.dk-sheet button{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--t);font-family:inherit;font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.dk-sheet button.on{background:var(--as);color:var(--a);border-color:color-mix(in srgb,var(--a) 25%,transparent)}
+.dk-i{display:grid;place-items:center;width:24px;height:24px;flex:none;font-size:19px}
+.dk-brand{display:none}
+@media(max-width:759px){main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}main .quick-fab{right:14px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:90}}
+@media(min-width:760px){
+ #dock{left:18px;top:18px;bottom:18px;right:auto;width:220px;padding:22px 14px;border:1px solid var(--l);border-radius:24px;background:var(--c);display:flex;flex-direction:column;gap:18px;box-shadow:0 14px 40px -26px rgba(10,22,55,.42)}
+ .dk-bar,.dk-scrim{display:none}
+ .dk-brand{display:flex;align-items:center;gap:11px;padding:2px 8px 16px;border-bottom:1px solid var(--l);font-size:18px}
+ .dk-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--a);color:#fff;font-weight:800}
+ .dk-sheet{position:static;display:flex;flex-direction:column;opacity:1;visibility:visible;transform:none;border:0;box-shadow:none;padding:0;background:none}
+ .dk-sheet button:hover{background:var(--bg)}
+}
+.pron-total,.pred-total{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin:10px 0;border-radius:14px;background:var(--as);color:var(--a);font-weight:800}
+.pron-total:empty{display:none}
+.pred-odds{align-self:center;margin-left:auto;flex:none;padding:4px 9px;border-radius:9px;background:var(--as);color:var(--a);font-size:12px;font-weight:800}
 </style></head><body>
-<main id="mn" tabindex="-1"></main><nav id="nv" aria-label="Navegación principal"></nav><div id="md"></div><div id="tt" role="status" aria-live="polite"></div>
+<main id="mn" tabindex="-1"></main><div id="dock" role="navigation" aria-label="Navegación principal"></div><div id="md"></div><div id="tt" role="status" aria-live="polite"></div>
 <script src="./push-config.js"></script>
 <script>
 const K='myday.v1',API='https://www.thesportsdb.com/api/v1/json/3/',TZ='America/Argentina/Buenos_Aires';
@@ -844,19 +879,26 @@ function foot(){
  <p class="f-data-note">Fixture provisto por TheSportsDB. Los horarios se muestran según la hora de Argentina. Si el proveedor no tiene información disponible, podés cargar un partido manualmente.</p></div>`;
 }
 
-// PRONÓSTICOS — registro personal sin importes ni cuotas
+// PRONÓSTICOS — registro personal con cuotas opcionales
+const pOdds=v=>{const s=String(v??'').trim().replace(/^x/i,'').replace(',','.');if(!s)return 0;const n=parseFloat(s);return /^\d+(\.\d+)?$/.test(s)&&n>=1.01&&n<=1000?Math.round(n*100)/100:NaN};
+const oStr=v=>typeof v==='number'?(v>0?'x'+v.toFixed(2):''):String(v||'');
+const pLegs=x=>Array.isArray(x.legs)&&x.legs.length?x.legs:[{selection:x.selection||'',match:x.match||'',odds:x.odds}];
+const totO=x=>{const l=pLegs(x);return l.every(g=>g.odds>0)?Math.round(l.reduce((p,g)=>p*g.odds,1)*100)/100:0};
 function editPron(id){
  const old=S.pr.find(x=>x.id===id);
  const initial=old?{...old,legs:Array.isArray(old.legs)&&old.legs.length?old.legs:[{selection:old.selection||'',match:old.match||''}]}:{type:'Simple',date:today(),legs:[{selection:'',match:''},{selection:'',match:''}]};
  const M=$('#md');let data=initial.type==='Combinada'?(initial.legs.length>=2?initial.legs:[...initial.legs,{selection:'',match:''}]):[initial.legs[0]||{selection:'',match:''}];
  const escA=v=>esc(v).replace(/'/g,'&#39;');
- const capture=()=>{data=data.map((x,i)=>({selection:M.querySelector('[data-leg-selection="'+i+'"]')?.value??x.selection,match:M.querySelector('[data-leg-match="'+i+'"]')?.value??x.match}))};
+ let tot=()=>{};
+ const capture=()=>{data=data.map((x,i)=>({selection:M.querySelector('[data-leg-selection="'+i+'"]')?.value??x.selection,match:M.querySelector('[data-leg-match="'+i+'"]')?.value??x.match,odds:M.querySelector('[data-leg-odds="'+i+'"]')?.value??x.odds}))};
  const draw=()=>{
   const isCombo=M.querySelector('[name=type]')?.value||initial.type;
-  M.querySelector('#pron-legs').innerHTML=data.slice(0,isCombo==='Simple'?1:undefined).map((leg,i)=>`<div class="pron-leg"><div class="pron-leg-head"><b>${isCombo==='Simple'?'Selección':'Selección '+(i+1)}</b>${isCombo==='Combinada'&&data.length>2?`<button type="button" class="b g s" data-remove="${i}" aria-label="Quitar selección ${i+1}">Quitar</button>`:''}</div><label>Pronóstico<input data-leg-selection="${i}" value="${escA(leg.selection)}" placeholder="Ej.: Más de 1.5 goles"></label><label>Partido<input data-leg-match="${i}" value="${escA(leg.match)}" placeholder="Equipo A vs Equipo B"></label></div>`).join('')+(isCombo==='Combinada'?'<button type="button" class="b g s" id="add-leg">＋ Agregar otra selección</button>':'');
+  M.querySelector('#pron-legs').innerHTML=data.slice(0,isCombo==='Simple'?1:undefined).map((leg,i)=>`<div class="pron-leg"><div class="pron-leg-head"><b>${isCombo==='Simple'?'Selección':'Selección '+(i+1)}</b>${isCombo==='Combinada'&&data.length>2?`<button type="button" class="b g s" data-remove="${i}" aria-label="Quitar selección ${i+1}">Quitar</button>`:''}</div><label>Pronóstico<input data-leg-selection="${i}" value="${escA(leg.selection)}" placeholder="Ej.: Más de 1.5 goles"></label><label>Partido<input data-leg-match="${i}" value="${escA(leg.match)}" placeholder="Equipo A vs Equipo B"></label><label>Cuota (opcional)<input data-leg-odds="${i}" inputmode="decimal" autocomplete="off" value="${escA(oStr(leg.odds))}" placeholder="Ej.: x1.50"></label></div>`).join('')+(isCombo==='Combinada'?'<button type="button" class="b g s" id="add-leg">＋ Agregar otra selección</button>':'');tot();
  };
- M.innerHTML=`<div class="sh pron-dialog" role="dialog" aria-modal="true" aria-labelledby="pron-title"><div class="pron-dialog-head"><div><span class="home-kicker">MYDAY · PRONÓSTICOS</span><h3 id="pron-title">${id?'Editar pronóstico':'Nuevo pronóstico'}</h3></div><button class="b g s" id="cn" aria-label="Cerrar">✕</button></div><label>Tipo de pronóstico<select name="type"><option value="Simple" ${initial.type!=='Combinada'?'selected':''}>Simple · una selección</option><option value="Combinada" ${initial.type==='Combinada'?'selected':''}>Combinada · 2 o más selecciones</option></select></label><div id="pron-legs"></div><label>Fecha<input name="date" type="date" value="${escA(initial.date||today())}"></label><p class="er" id="er"></p><div class="row pron-actions"><button class="b" id="ok">Guardar pronóstico</button>${id?'<button class="b d" id="dl">Eliminar</button>':''}<button class="b g" id="cancel">Cancelar</button></div></div>`;
- M.classList.add('on');draw();
+ M.innerHTML=`<div class="sh pron-dialog" role="dialog" aria-modal="true" aria-labelledby="pron-title"><div class="pron-dialog-head"><div><span class="home-kicker">MYDAY · PRONÓSTICOS</span><h3 id="pron-title">${id?'Editar pronóstico':'Nuevo pronóstico'}</h3></div><button class="b g s" id="cn" aria-label="Cerrar">✕</button></div><label>Tipo de pronóstico<select name="type"><option value="Simple" ${initial.type!=='Combinada'?'selected':''}>Simple · una selección</option><option value="Combinada" ${initial.type==='Combinada'?'selected':''}>Combinada · 2 o más selecciones</option></select></label><div id="pron-legs"></div><div class="pron-total" id="pron-total"></div><label>Fecha<input name="date" type="date" value="${escA(initial.date||today())}"></label><p class="er" id="er"></p><div class="row pron-actions"><button class="b" id="ok">Guardar pronóstico</button>${id?'<button class="b d" id="dl">Eliminar</button>':''}<button class="b g" id="cancel">Cancelar</button></div></div>`;
+ M.classList.add('on');
+ tot=()=>{const T=M.querySelector('#pron-total');if(!T)return;capture();if(M.querySelector('[name=type]').value!=='Combinada'){T.innerHTML='';return}const o=data.map(x=>pOdds(x.odds));T.innerHTML=o.every(n=>n>0)?'<span>Cuota total</span><span>x'+o.reduce((p,n)=>p*n,1).toFixed(2)+'</span>':''};
+ draw();M.addEventListener('input',e=>{if(e.target.matches('[data-leg-odds]'))tot()});
  M.querySelector('#cn').onclick=M.querySelector('#cancel').onclick=()=>{M.classList.remove('on');M.innerHTML=''};
  M.querySelector('[name=type]').addEventListener('change',e=>{capture();if(e.target.value==='Combinada'&&data.length<2)data.push({selection:'',match:''});draw()});
  M.addEventListener('click',e=>{
@@ -864,13 +906,14 @@ function editPron(id){
   const rem=e.target.closest('[data-remove]');if(rem){capture();data.splice(+rem.dataset.remove,1);draw()}
  });
  M.querySelector('#ok').onclick=()=>{
-  capture();data=data.map(x=>({selection:x.selection.trim(),match:x.match.trim()}));
+  capture();data=data.map(x=>({selection:x.selection.trim(),match:x.match.trim(),odds:String(x.odds??'').trim()}));
   const type=M.querySelector('[name=type]').value,date=M.querySelector('[name=date]').value;
   const legs=type==='Simple'?data.slice(0,1):data;
   if(!date){M.querySelector('#er').textContent='Elegí una fecha.';return}
   if(type==='Combinada'&&legs.length<2){M.querySelector('#er').textContent='Una combinada necesita al menos 2 selecciones.';return}
   if(legs.some(x=>!x.selection||!x.match)){M.querySelector('#er').textContent='Completá el pronóstico y el partido de cada selección.';return}
-  const record={type,date,legs,status:old?.status||'Pendiente'};
+  if(legs.some(x=>Number.isNaN(pOdds(x.odds)))){M.querySelector('#er').textContent='La cuota debe ser un número mayor a 1 (ej.: 1.50).';return}
+  const record={type,date,legs:legs.map(l=>({selection:l.selection,match:l.match,odds:pOdds(l.odds)||0})),status:old?.status||'Pendiente'};
   if(old)Object.assign(old,record);else S.pr.push({id:uid(),...record});
   M.classList.remove('on');M.innerHTML='';save();render();
  };
@@ -883,16 +926,17 @@ function setPronResult(id){
 }
 function predictions(){
  const all=[...S.pr].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- const won=all.filter(x=>x.status==='Acertado').length,lost=all.filter(x=>x.status==='Fallado').length,pending=all.filter(x=>!x.status||x.status==='Pendiente').length,done=won+lost,rate=done?Math.round(won/done*100):0,score=won-lost;
+ const won=all.filter(x=>x.status==='Acertado').length,lost=all.filter(x=>x.status==='Fallado').length,pending=all.filter(x=>!x.status||x.status==='Pendiente').length,done=won+lost,rate=done?Math.round(won/done*100):0,score=all.reduce((s,x)=>{const o=totO(x)||2;return s+(x.status==='Acertado'?o-1:x.status==='Fallado'?-1:0)},0);
  const legList=x=>Array.isArray(x.legs)&&x.legs.length?x.legs:[{selection:x.selection||'',match:x.match||''}];
  return `<section class="predictions-page">
  <header class="pred-hero"><span class="home-kicker">SEGUIMIENTO DEPORTIVO</span><h1>Mis pronósticos</h1><p>Un espacio para registrar tus selecciones y revisar cómo te fue.</p><button class="b pred-add" onclick="editPron()">＋ Nuevo pronóstico</button></header>
  <div class="pred-stats"><div class="pred-stat"><small>Registrados</small><b>${all.length}</b></div><div class="pred-stat"><small>Acertados</small><b>${won}</b></div><div class="pred-stat"><small>Fallados</small><b>${lost}</b></div><div class="pred-stat"><small>Pendientes</small><b>${pending}</b></div></div>
- <div class="pred-overview"><div class="card"><small>Efectividad</small><strong>${rate}%</strong><span>Sobre resultados definidos</span></div><div class="card"><small>Balance de puntos virtuales</small><strong>${score>0?'+':''}${score} PTS</strong><span>Un punto por acierto y −1 por fallo</span></div></div>
+ <div class="pred-overview"><div class="card"><small>Efectividad</small><strong>${rate}%</strong><span>Sobre resultados definidos</span></div><div class="card"><small>Balance de puntos virtuales</small><strong>${score>0?'+':''}${score.toFixed(2)} u</strong><span>1 unidad por pronóstico · sin cuota cuenta como x2.00</span></div></div>
  <div class="pred-history-head"><div><span class="home-kicker">ACTIVIDAD</span><h2>Historial</h2></div><span class="pred-count">${all.length} registros</span></div>
  <div class="pred-list">${all.length?all.map(x=>{const legs=legList(x);const status=x.status||'Pendiente';return `<article class="pred-card">
   <div class="pred-card-top"><span class="pred-type">${x.type==='Combinada'?'COMBINADA':'SIMPLE'} · ${legs.length} ${legs.length===1?'SELECCIÓN':'SELECCIONES'}</span><span class="pred-status ${status==='Acertado'?'won':status==='Fallado'?'lost':status==='Anulado'?'void':'waiting'}">${esc(status)}</span></div>
-  <div class="pred-legs">${legs.map((leg,i)=>`<div class="pred-leg"><div class="pred-leg-number">${i+1}</div><div class="pred-leg-copy"><b>${esc(leg.selection)}</b><small>${esc(leg.match)}</small></div></div>`).join('')}</div>
+  <div class="pred-legs">${legs.map((leg,i)=>`<div class="pred-leg"><div class="pred-leg-number">${i+1}</div><div class="pred-leg-copy"><b>${esc(leg.selection)}</b><small>${esc(leg.match)}</small></div>${leg.odds>0?'<span class="pred-odds">x'+Number(leg.odds).toFixed(2)+'</span>':''}</div>`).join('')}</div>
+  ${legs.length>1&&totO(x)?'<div class="pred-total"><span>Cuota total</span><b>x'+totO(x).toFixed(2)+'</b></div>':''}
   <div class="pred-card-foot"><span>${fd(x.date)}</span><div class="row"><button class="b g s" onclick="editPron('${x.id}')">Editar</button>${status==='Pendiente'?'<button class="b s" onclick="setPronResult(\''+x.id+'\')">Registrar resultado</button>':''}</div></div>
  </article>`}).join(''):'<div class="card pred-empty"><div class="pred-empty-icon">◈</div><h3>Tu historial empieza acá</h3><p>Creá un pronóstico simple o una combinada para llevar un registro.</p><button class="b" onclick="editPron()">Crear primer pronóstico</button></div>'}</div>
  </section>`;
@@ -1104,7 +1148,7 @@ function prof(){const p=S.p;return `<h1>Perfil</h1><div class=card><div class=ro
 // ARRANQUE
 I.rem=ic('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>');
 I.foot=ic('<circle cx="12" cy="12" r="9.5"/><path d="m12 6 3.5 2.5-1.3 4.1h-4.4L8.5 8.5 12 6Z"/><path d="M12 6 12 2.5M8.5 8.5 4 7M9.8 12.6 7 17.5M14.2 12.6l5.1 1.6M15.5 8.5 20 7M7 17.5l5 4 5-4"/>');
-const go=t=>{const allowed=['home','cal','rem','gym','foot','pred','intel','prof'];if(!allowed.includes(t))return;T=t;const nav=$('#nv');if(nav){nav.classList.remove('expanded');const toggle=$('#nav-toggle');if(toggle)toggle.setAttribute('aria-expanded','false')}render();window.scrollTo({top:0,behavior:'auto'})};
+const go=t=>{const allowed=['home','cal','rem','gym','foot','pred','intel','prof'];if(!allowed.includes(t))return;T=t;toggleNav(false);render();window.scrollTo({top:0,behavior:'auto'})};
 function quickMenu(){
  const M=$('#md');
  M.innerHTML='<div class="sh quick-sheet" role="dialog" aria-modal="true" aria-labelledby="quick-title"><div class="quick-grip"></div><div class="row sp"><div><p class="quick-kicker">ACCESO RÁPIDO</p><h3 id="quick-title">¿Qué querés crear?</h3></div><button class="b g s" onclick="closeQuick()" aria-label="Cerrar">✕</button></div><div class="quick-grid"><button onclick="quickOpen(\'event\')"><span>▦</span><b>Evento</b><small>Organizá tu agenda</small></button><button onclick="quickOpen(\'reminder\')"><span>♧</span><b>Recordatorio</b><small>No te olvides</small></button><button onclick="quickOpen(\'workout\')"><span>＋</span><b>Entrenamiento</b><small>Registrá tu progreso</small></button><button onclick="quickOpen(\'football\')"><span>⚽</span><b>Fútbol</b><small>Consultá tus equipos</small></button></div></div>';
@@ -1118,14 +1162,15 @@ function quickOpen(kind){
  else if(kind==='workout')editLg();
  else if(kind==='football')go('foot');
 }
-function toggleNav(){const n=$('#nv');if(!n)return;const open=!n.classList.contains('expanded');n.classList.toggle('expanded',open);const b=n.querySelector('#nav-toggle');if(b)b.setAttribute('aria-expanded',open?'true':'false')}
+function toggleNav(force){const d=$('#dock');if(!d)return;const open=typeof force==='boolean'?force:!d.classList.contains('open');d.classList.toggle('open',open);const b=d.querySelector('.dk-bar');if(b)b.setAttribute('aria-expanded',open?'true':'false')}
 function render(){
  const views={home,cal,gym,prof,foot,rem,pred:predictions,intel:intelligence};
  $('#mn').innerHTML=(views[T]||home)()+'<button class="quick-fab" onclick="quickMenu()" aria-label="Crear nuevo" title="Crear nuevo"><span>＋</span><small>Crear</small></button>';
  if(T==='intel')intelPaint();
  const items=[['home',I.home,'Inicio'],['cal',I.cal,'Calendario'],['rem',I.rem,'Recordatorios'],['gym',I.gym,'Gym'],['foot',I.foot,'Fútbol'],['pred','◈','Pronósticos'],['intel',I.intel,'Intelligence'],['prof',I.prof,'Perfil']];
  const active=items.find(x=>x[0]===T)||items[0];
- $('#nv').innerHTML='<div class="nav-brand"><span class="nav-mark">M</span><div><b>MyDay</b><small>PERSONAL MANAGER</small></div></div><button class="nav-toggle" id="nav-toggle" onclick="toggleNav()" aria-expanded="false" aria-controls="nav-links"><span class="nav-current-icon">'+active[1]+'</span><span class="nav-current-label">'+active[2]+'</span><span class="nav-chevron">⌃</span></button><div class="nav-links" id="nav-links">'+items.map(([k,i,n])=>`<button class="${T==k?'on':''}" ${T==k?'aria-current="page"':''} onclick="go('${k}')"><span class="nav-icon">${i}</span><span class="nav-label">${n}</span></button>`).join('')+'</div><div class="nav-foot"><span>Tu día, bajo control.</span></div>';
+ const wasOpen=$('#dock').classList.contains('open');
+ $('#dock').innerHTML='<div class="dk-brand"><span class="dk-mark">M</span><b>MyDay</b></div><div class="dk-scrim" onclick="toggleNav(false)"></div><div class="dk-sheet" id="dk-sheet">'+items.map(([k,i,n])=>`<button ${T==k?'class="on" aria-current="page"':''} onclick="go('${k}')"><span class="dk-i">${i}</span><span>${n}</span></button>`).join('')+'</div><button class="dk-bar" onclick="toggleNav()" aria-expanded="'+wasOpen+'" aria-controls="dk-sheet"><span class="dk-ico">'+active[1]+'</span><span class="dk-lbl">'+active[2]+'</span><span class="dk-chev">⌃</span></button>';
 }
 function tick(){const now=Date.now(),t=today(),fire=(id,a,b)=>{if(S.fired[id])return;S.fired[id]=1;save();toast(a+(b?' — '+b:''));try{if(Notification.permission==='granted'&&!window.__mydayPushReady)navigator.serviceWorker.ready.then(reg=>reg.showNotification(a,{body:b||'',icon:'./icon.svg',tag:id})).catch(()=>{})}catch(e){}};
  S.rm.forEach(r=>{if(r.on!='0'&&!rdone(r)&&occ(r,t)&&new Date(t+'T'+r.time)<=now)fire('r'+r.id+t,r.title,r.desc)});
@@ -1139,6 +1184,7 @@ render();tick();
 let tickTimer=setInterval(()=>{if(!document.hidden)tick()},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#md').classList.contains('on')){$('#md').classList.remove('on');$('#md').innerHTML=''}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleNav(false)});
 $('#md').addEventListener('click',e=>{if(e.target.id==='md'){$('#md').classList.remove('on');$('#md').innerHTML=''}});
 window.addEventListener('error',e=>{try{toast('Se produjo un error inesperado. Tus datos guardados se mantienen.')}catch(_){}});
 window.addEventListener('unhandledrejection',e=>{try{toast('No se pudo completar una operación. Revisá tu conexión e intentá nuevamente.')}catch(_){}});
